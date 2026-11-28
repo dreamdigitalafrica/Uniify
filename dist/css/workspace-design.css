@@ -34,6 +34,7 @@
 .management .app-sidebar nav a.active { background: var(--accent) !important; color: var(--button-ink) !important; }
 .management .app-sidebar .brand { display: block; width: 126px; margin: 0 0 47px 11px; }
 .management .app-sidebar .brand svg { width: 126px; height: 56px; }
+.management .app-sidebar .brand .sidebar-symbol { filter: none; }
 .management #menu-toggle { position: absolute; right: 13px; top: 41px; width: 36px; height: 36px; padding: 7px; }
 .management .app-topbar {
   height: 82px;
