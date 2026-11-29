@@ -77,3 +77,35 @@ html { scroll-padding-top: 100px; }
 /* Keep the template's two-line project heading intact after character splitting. */
 .projects-section .sec-title .title>span { display:block; white-space:nowrap; }
 .main-header .sticky-header .main-menu .navigation>li>a:hover { color:#7632cd; }
+
+/* Keep the public navigation compact in its regular and sticky states. */
+html:has(.uniify-landing) { scroll-padding-top: 76px; }
+.uniify-landing .main-header {
+  --public-header-height: 68px;
+  --public-header-logo-width: 104px;
+}
+.uniify-landing .main-header > .outer-box { padding-block: 0; }
+.uniify-landing .main-header :is(.main-box, .sticky-header .inner-container) {
+  min-height: var(--public-header-height);
+  padding-block: 0;
+}
+.uniify-landing .main-header .uniify-logo-mark { width: var(--public-header-logo-width); }
+.uniify-landing .main-header .main-menu .navigation > li { padding-block: 0; }
+.uniify-landing .main-header .main-menu .navigation > li > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 0;
+}
+.uniify-landing .main-header .header-btn .theme-btn-two {
+  min-height: 44px;
+  padding: 10px 22px;
+}
+.uniify-landing .mobile-menu .upper-box { min-height: 64px; }
+
+@media (max-width: 1023.98px) {
+  .uniify-landing .main-header {
+    --public-header-height: 60px;
+    --public-header-logo-width: 92px;
+  }
+}
