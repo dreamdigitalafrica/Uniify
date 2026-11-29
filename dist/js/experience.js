@@ -1,4 +1,24 @@
-const motion=document.createElement('button');motion.className='motion-control';motion.textContent='Pause motion';motion.setAttribute('aria-pressed','false');const motionItem=document.createElement('li');motionItem.append(motion);document.querySelector('.footer-menu').append(motionItem);let paused=false;function setMotion(value){paused=value;document.documentElement.classList.toggle('no-motion',value);motion.textContent=value?'Enable motion':'Pause motion';motion.setAttribute('aria-pressed',String(value));if(value){window.ScrollSmoother?.get()?.kill();window.ScrollTrigger?.getAll().forEach(t=>{t.animation?.progress(1);t.kill()});window.gsap?.globalTimeline.getChildren().forEach(t=>{if(t.repeat?.()===-1)t.pause();else t.progress?.(1)});}else location.reload();}motion.addEventListener('click',()=>setMotion(!paused));if(matchMedia('(prefers-reduced-motion: reduce)').matches)setMotion(true);
+const motion=document.createElement('button');motion.className='motion-control';motion.textContent='Pause motion';motion.setAttribute('aria-pressed','false');const motionItem=document.createElement('li');motionItem.append(motion);document.querySelector('.footer-menu').append(motionItem);const heroVideo = document.querySelector('.hero-video');
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function syncHeroVideo(paused) {
+  if (!heroVideo) return;
+  if (paused) {
+    heroVideo.pause();
+    if (heroVideo.hasAttribute('src')) {
+      heroVideo.removeAttribute('src');
+      heroVideo.load();
+    }
+    return;
+  }
+  if (!heroVideo.hasAttribute('src')) {
+    const { mobileSrc, src } = heroVideo.dataset;
+    heroVideo.src = matchMedia('(max-width: 767.98px)').matches ? mobileSrc : src;
+  }
+  heroVideo.play().catch(() => {});
+}
+let paused=false;function setMotion(value){paused=value;syncHeroVideo(value);document.documentElement.classList.toggle('no-motion',value);motion.textContent=value?'Enable motion':'Pause motion';motion.setAttribute('aria-pressed',String(value));if(value){window.ScrollSmoother?.get()?.kill();window.ScrollTrigger?.getAll().forEach(t=>{t.animation?.progress(1);t.kill()});window.gsap?.globalTimeline.getChildren().forEach(t=>{if(t.repeat?.()===-1)t.pause();else t.progress?.(1)});}else if (!reducedMotion.matches) location.reload();}motion.addEventListener('click',()=>setMotion(!paused));if (reducedMotion.matches) setMotion(true);
+else syncHeroVideo(false);
+reducedMotion.addEventListener('change', event => { if (event.matches) setMotion(true); });
 // FAQ interaction is handled once by faq.js.
 // Complete the template's mobile navigation with keyboard/focus support.
 const mobileNav=document.querySelector('.mobile-menu');
