@@ -1,0 +1,279 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const number = new Intl.NumberFormat();
+const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+let page = 1;
+let search = '';
+let request;
+let staffReady = false;
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+async function api(action, { data, params, signal } = {}) {
+  const response = await fetch('/api/auth/' + action + (params ? '?' + params : ''), {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal,
+    ...(data && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.error || 'Could not contact Uniify. Please try again.');
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+
+function showGate(message) {
+  staffReady = false;
+  $('dashboard').hidden = true;
+  $('admin-nav').hidden = true;
+  $('gate').hidden = false;
+  $('gate-status').textContent = message;
+  for (const id of ['recent', 'activity', 'funnel-steps', 'artist-rows']) $(id).replaceChildren();
+  for (const id of ['registered', 'activation-rate', 'page-count', 'report-status']) $(id).textContent = '';
+  $('search').value = '';
+  $('gate-controls').replaceChildren();
+}
+
+function signInLink() {
+  const link = element('a', 'Sign in', 'button');
+  link.href = '/signin?next=admin';
+  $('gate-controls').append(link);
+}
+
+function authenticatorForm(factors, enrollment) {
+  const form = element('form', undefined, 'mfa-form');
+  const picker = element('select');
+  picker.setAttribute('aria-label', 'Authenticator');
+  for (const factor of factors) {
+    const option = element('option', factor.name);
+    option.value = factor.id;
+    picker.append(option);
+  }
+  const label = element('label', 'Six-digit authenticator code');
+  label.htmlFor = 'staff-code';
+  const input = element('input');
+  input.id = 'staff-code';
+  input.inputMode = 'numeric';
+  input.autocomplete = 'one-time-code';
+  input.pattern = '[0-9]{6}';
+  input.maxLength = 6;
+  input.required = true;
+  const button = element('button', 'Verify and continue', 'button');
+  if (enrollment) {
+    $('gate-controls').append(
+      element('p', 'In your authenticator app, add a time-based account named Uniify Staff and enter this setup key.'),
+      element('code', enrollment.secret, 'setup-code')
+    );
+  }
+  if (factors.length > 1) form.append(picker);
+  form.append(label, input, button);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    button.disabled = true;
+    try {
+      await api('staff-verify', { data: { factor: picker.value, code: input.value } });
+      form.reset();
+      await boot();
+    } catch (error) {
+      $('gate-status').textContent = error.message;
+      input.value = '';
+      input.focus();
+    } finally {
+      button.disabled = false;
+    }
+  });
+  $('gate-controls').append(form);
+}
+
+async function boot() {
+  showGate('Checking access…');
+  $('signout').hidden = true;
+  try {
+    const access = await api('staff-access');
+    $('signout').hidden = false;
+    if (access.mfa) {
+      staffReady = true;
+      $('gate').hidden = true;
+      $('dashboard').hidden = false;
+      $('admin-nav').hidden = false;
+      await load();
+      return;
+    }
+    showGate('Verify your authenticator to continue.');
+    if (access.factors.length) {
+      authenticatorForm(access.factors);
+      return;
+    }
+    $('gate-status').textContent = 'Set up an authenticator to access Uniify Admin.';
+    const button = element('button', 'Set up authenticator', 'button');
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        const enrollment = await api('staff-enroll', { data: {} });
+        button.remove();
+        authenticatorForm([{ id: enrollment.id, name: 'Uniify Staff' }], enrollment);
+      } catch (error) {
+        $('gate-status').textContent = error.message;
+        button.disabled = false;
+      }
+    });
+    $('gate-controls').append(button);
+  } catch (error) {
+    showGate(error.status === 401 ? 'Sign in with your Uniify staff account.' : error.message);
+    signInLink();
+  }
+}
+
+function status(artist) {
+  if (!artist.verified) return 'Awaiting verification';
+  return artist.onboarded ? 'Onboarded' : 'Setup pending';
+}
+
+function formatDate(value) {
+  return value ? date.format(new Date(value)) : '—';
+}
+
+function overview({ totals, artists }) {
+  $('registered').textContent = number.format(totals.registered);
+  $('activity').replaceChildren(...[
+    ['Active in 7 days', totals.active7],
+    ['Active in 30 days', totals.active30],
+    ['Assessed', totals.assessed]
+  ].map(([label, value]) => {
+    const card = element('div');
+    card.append(element('dt', label), element('dd', number.format(value)));
+    return card;
+  }));
+  $('recent').replaceChildren(...artists.slice(0, 6).map(artist => {
+    const row = element('li');
+    const details = element('div');
+    details.append(element('strong', artist.artist), element('p', status(artist), 'meta'));
+    const time = element('time', formatDate(artist.createdAt), 'meta');
+    time.dateTime = artist.createdAt;
+    row.append(element('span', artist.artist.slice(0, 2).toUpperCase(), 'avatar'), details, time);
+    return row;
+  }));
+  if (!artists.length) $('recent').append(element('li', 'No registrations in this period.', 'meta'));
+
+  $('funnel-steps').replaceChildren(...[
+    ['Signed up', totals.registered], ['Email verified', totals.verified],
+    ['Onboarding complete', totals.onboarded], ['First action in 7 days', totals.activated]
+  ].map(([name, count]) => {
+    const item = element('li');
+    const label = element('label');
+    label.append(element('span', name), element('strong', number.format(count)));
+    const progress = element('progress');
+    progress.setAttribute('aria-label', name);
+    progress.max = totals.registered || 1;
+    progress.value = count;
+    item.append(label, progress);
+    return item;
+  }));
+  $('activation-rate').textContent = totals.eligible
+    ? (100 * totals.activatedEligible / totals.eligible).toFixed(0) + '% activated among artists with a full 7-day window.'
+    : 'Activation rate appears once artists have had a full 7-day window.';
+}
+
+function directory({ artists, totalArtists }) {
+  const rows = artists.map(artist => {
+    const row = element('tr');
+    const name = element('td');
+    name.append(element('strong', artist.artist), element('small', artist.email || '—'));
+    const setup = element('td');
+    setup.append(element('span', status(artist), 'tag'));
+    const career = element('td');
+    career.append(element('span', [artist.role, artist.stage].filter(Boolean).join(' · ') || '—'));
+    if (artist.goal) career.append(element('small', artist.goal));
+    row.append(name, setup, career, element('td', formatDate(artist.createdAt)), element('td', formatDate(artist.lastActivity)));
+    return row;
+  });
+  if (!rows.length) {
+    const row = element('tr');
+    const cell = element('td', 'No artists match these filters.');
+    cell.colSpan = 5;
+    row.append(cell);
+    rows.push(row);
+  }
+  $('artist-rows').replaceChildren(...rows);
+  $('page-count').textContent = totalArtists
+    ? ((page - 1) * 25 + 1) + '–' + ((page - 1) * 25 + artists.length) + ' of ' + number.format(totalArtists)
+    : '0 artists';
+  $('previous').disabled = page === 1;
+  $('next').disabled = page * 25 >= totalArtists;
+}
+
+async function load() {
+  if (!staffReady) return;
+  request?.abort();
+  const controller = new AbortController();
+  request = controller;
+  const isDirectory = location.hash === '#artists';
+  $('page-title').textContent = isDirectory ? 'Artist directory' : 'Overview';
+  $('overview').hidden = true;
+  $('artists').hidden = !isDirectory;
+  $('artist-rows').replaceChildren();
+  $('page-count').textContent = '';
+  $('previous').disabled = $('next').disabled = true;
+  for (const link of $('admin-nav').querySelectorAll('a')) {
+    if (link.hash === (isDirectory ? '#artists' : '#overview')) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  $('report-status').textContent = 'Loading report…';
+  try {
+    const params = new URLSearchParams({ days: $('period').value, page: isDirectory ? page : 1,
+      q: isDirectory ? search : '', view: isDirectory ? 'artists' : 'overview' });
+    const result = await api('staff-dashboard', { params, signal: controller.signal });
+    if (controller.signal.aborted) return;
+    if (isDirectory) {
+      const lastPage = Math.max(1, Math.ceil(result.totalArtists / 25));
+      if (page > lastPage) { page = lastPage; return load(); }
+      directory(result);
+    } else {
+      overview(result);
+      $('overview').hidden = false;
+    }
+    $('report-status').textContent = isDirectory ? '' : 'Counts reflect the selected sign-up period and available workspace history.';
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    if (error.status === 401 || error.status === 403) {
+      showGate(error.message);
+      signInLink();
+      return;
+    }
+    $('report-status').textContent = error.message;
+  }
+}
+
+window.addEventListener('hashchange', () => { page = 1; load(); });
+$('period').addEventListener('change', () => { page = 1; load(); });
+$('search-form').addEventListener('submit', event => {
+  event.preventDefault();
+  search = $('search').value.trim();
+  page = 1;
+  load();
+});
+$('previous').addEventListener('click', () => { page--; load(); });
+$('next').addEventListener('click', () => { page++; load(); });
+$('signout').addEventListener('click', async () => {
+  request?.abort();
+  $('signout').disabled = true;
+  showGate('Signing out…');
+  try {
+    await api('signout', { data: {} });
+    location.replace('/signin?next=admin');
+  } catch (error) {
+    showGate(error.message);
+  } finally {
+    $('signout').disabled = false;
+  }
+});
+boot();

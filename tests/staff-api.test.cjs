@@ -1,0 +1,69 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {createHandler} = require('../server/auth.cjs');
+
+const factor = '00000000-0000-4000-8000-000000000001';
+const account = {id:'artist',email_confirmed_at:'2026-11-30',factors:[{id:factor,factor_type:'totp',status:'verified'}]};
+async function call(path, replies, {cookie = '__Host-uniify-access=staff-token', method = 'GET', body} = {}) {
+  const calls = [];
+  const handler = createHandler({
+    env: {SUPABASE_PUBLISHABLE_KEY: 'public-test'},
+    fetchImpl: async (url, options) => {
+      calls.push({url,options});
+      const [status, payload] = replies.shift() || [500,{}];
+      return {ok:status===200,status,json:async()=>payload};
+    }
+  });
+  const headers = {};
+  let status, result;
+  await handler({
+    url: '/api/auth/' + path, query:{action:path.split('?')[0]}, method, body,
+    headers:{cookie,origin:'https://www.uniifyforartists.com','content-type':'application/json'}
+  }, {
+    setHeader(name,value){headers[name]=value;},
+    status(code){status=code;return this;},
+    json(value){result=value;}
+  });
+  return {calls,headers,status,result};
+}
+
+test('staff dashboard denies signed-out users and blocks regular artists even with MFA', async () => {
+  const anonymous = await call('staff-dashboard', [], {cookie:''});
+  assert.equal(anonymous.status,401);
+  assert.equal(anonymous.calls.length,0);
+  const artist = await call('staff-dashboard', [[200,account],[200,{staff:false,mfa:true}]]);
+  assert.equal(artist.status,403);
+  assert.equal(artist.calls.length,2);
+  assert.equal(artist.headers['Cache-Control'],'no-store');
+});
+
+test('staff account cannot read reports before MFA', async () => {
+  const response = await call('staff-dashboard', [[200,account],[200,{staff:true,mfa:false}]]);
+  assert.equal(response.status,403);
+  assert.equal(response.calls.length,2);
+  assert.match(response.result.error,/authenticator/i);
+});
+
+test('authenticated staff reports use validated filters and the user session', async () => {
+  const replies = [[200,account],[200,{staff:true,mfa:true}],[200,{artists:[],totals:null,totalArtists:0}]];
+  const response = await call('staff-dashboard?days=90&page=2&q=Test&view=artists',replies);
+  assert.equal(response.status,200);
+  assert.deepEqual(JSON.parse(response.calls[2].options.body),{
+    days:90,page_offset:25,search:'Test',include_overview:false
+  });
+  assert.equal(response.calls[2].options.headers.Authorization,'Bearer staff-token');
+  const invalid = await call('staff-dashboard?page=-1', [[200,account],[200,{staff:true,mfa:true}]]);
+  assert.equal(invalid.status,400);
+  assert.equal(invalid.calls.length,2);
+});
+
+test('staff authenticator verification rotates HttpOnly cookies without returning provider tokens',async()=>{
+  const response = await call('staff-verify',[
+    [200,account],[200,{staff:true,mfa:false}],[200,{id:'challenge'}],
+    [200,{access_token:'verified-access',refresh_token:'verified-refresh'}]
+  ],{method:'POST',body:{factor,code:'123456'}});
+  assert.equal(response.status,200);
+  assert.deepEqual(response.result,{ok:true});
+  assert.ok(response.headers['Set-Cookie'].every(value=>value.includes('HttpOnly; Secure; SameSite=Lax')));
+});

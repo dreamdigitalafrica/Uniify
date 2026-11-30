@@ -33,7 +33,7 @@
       ]
     },
     {
-      "source": "/:page(workspace|signin|signup|onboarding|verify-email|forgot-password|reset-password|auth-callback)",
+      "source": "/:page(admin|workspace|signin|signup|onboarding|verify-email|forgot-password|reset-password|auth-callback)",
       "headers": [
         {
           "key": "Cache-Control",
