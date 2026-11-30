@@ -1,7 +1,7 @@
 'use strict';
 const {randomBytes,createHash}=require('node:crypto');
 const {handleStaff}=require('./staff.cjs');
-const staffActions=new Set(['staff-access','staff-dashboard','staff-enroll','staff-verify','staff-artist','staff-promotions','staff-save-promotion']);
+const staffActions=new Set(['staff-access','staff-dashboard','staff-enroll','staff-verify','staff-artist','staff-promotions','staff-save-promotion','staff-reviews','staff-update-review']);
 // Supabase owns identities, password hashing, email codes and refresh-token rotation.
 const URL_DEFAULT='https://stnetlqzgmuaqormvnvg.supabase.co';
 const ORIGIN_DEFAULT='https://www.uniifyforartists.com';
@@ -28,8 +28,8 @@ function createHandler({fetchImpl=fetch,env=process.env}={}){
   const send=(status,data)=>res.status(status).json(data);
   try{
    const action=req.query?.action||new URL(req.url,'https://local').pathname.split('/').pop();
-   const read=action==='staff-access'||action==='staff-dashboard'||action==='staff-artist'||action==='staff-promotions'||action==='providers'||action==='session'||(action==='workspace'&&req.method==='GET');
-   if(req.method!==(action==='workspace'&&!read?'PUT':read?'GET':'POST')){res.setHeader('Allow',action==='workspace'?'GET, PUT':read?'GET':'POST');return send(405,{error:'Method not allowed.'});}
+   const read=action==='staff-access'||action==='staff-dashboard'||action==='staff-artist'||action==='staff-promotions'||action==='staff-reviews'||(action==='review'&&req.method==='GET')||action==='providers'||action==='session'||(action==='workspace'&&req.method==='GET');
+   if(req.method!==(action==='workspace'&&!read?'PUT':read?'GET':'POST')){res.setHeader('Allow',action==='workspace'?'GET, PUT':action==='review'?'GET, POST':read?'GET':'POST');return send(405,{error:'Method not allowed.'});}
    const origin=env.VERCEL_ENV==='preview'&&env.VERCEL_URL?'https://'+env.VERCEL_URL:env.APP_ORIGIN||ORIGIN_DEFAULT;
    if(!read){
     if(req.headers.origin!==origin)reject(403,'Please submit this request from Uniify.');
@@ -101,6 +101,24 @@ function createHandler({fetchImpl=fetch,env=process.env}={}){
     const renewed=await api('token?grant_type=refresh_token',{refresh_token:body.refresh_token});
     if(renewed.user?.id!==user.id)reject(403,'Invalid session.');
     setSession(res,renewed);return send(200,publicUser(user));
+   }
+   if(action==='review'){
+    const {token}=await session();
+    const rating=read?null:body.rating;
+    const message=read?null:typeof body.message==='string'?body.message.trim():'';
+    if(!read&&(!Number.isInteger(rating)||rating<1||rating>5||message.length<10||message.length>1500)){
+     reject(400,'Choose a rating and write a review of 10–1,500 characters.');
+    }
+    let response;
+    try{
+     response=await fetchImpl(base+'/rest/v1/rpc/artist_review',{
+      method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},
+      body:JSON.stringify({review_rating:rating,review_message:message}),signal:AbortSignal.timeout(12000)
+     });
+    }catch{reject(503,'Reviews are temporarily unavailable. Please try again.');}
+    if(response.status===401||response.status===403)reject(response.status,'Sign in with a verified Uniify account.');
+    if(!response.ok)reject(503,'Reviews are temporarily unavailable. Please try again.');
+    return send(200,{review:await response.json()});
    }
    if(action==='workspace'){
     const {token,user}=await session();

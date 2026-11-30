@@ -120,3 +120,29 @@ test('campaign archive filtering paginates using the staff session', async () =>
   assert.equal(allowed.status,200);
   assert.deepEqual(JSON.parse(allowed.calls[2].options.body),{show_archived:true,page_offset:12});
 });
+
+test('landing reviews validate ratings and write under the verified account session', async () => {
+  const denied = await call('review', [], {cookie:''});
+  assert.equal(denied.status,401);
+  const invalid = await call('review', [[200,account]], {method:'POST',body:{rating:6,message:'A useful review.'}});
+  assert.equal(invalid.status,400);
+  const accepted = await call('review', [[200,account],[200,{rating:4,message:'A useful review.'}]],
+    {method:'POST',body:{rating:4,message:' A useful review. ',user_id:factor}});
+  assert.equal(accepted.status,200);
+  assert.match(accepted.calls[1].url,/\/rpc\/artist_review$/);
+  assert.deepEqual(JSON.parse(accepted.calls[1].options.body),{review_rating:4,review_message:'A useful review.'});
+  assert.equal(accepted.calls[1].options.headers.Authorization,'Bearer staff-token');
+});
+
+test('review inbox and moderation require staff MFA and preserve conflicts', async () => {
+  const denied = await call('staff-reviews', [[200,account],[200,{staff:true,mfa:false}]]);
+  assert.equal(denied.status,403);
+  assert.equal(denied.calls.length,2);
+  const list = await call('staff-reviews?filter=reviewed&page=2', [[200,account],[200,{staff:true,mfa:true}],[200,{}]]);
+  assert.deepEqual(JSON.parse(list.calls[2].options.body),{review_filter:'reviewed',page_offset:15});
+  const timestamp = '2026-11-30T18:43:00.001234+00:00';
+  const conflict = await call('staff-update-review', [[200,account],[200,{staff:true,mfa:true}],[409,{}]],
+    {method:'POST',body:{id:factor,submittedAt:timestamp,reviewed:true}});
+  assert.equal(conflict.status,409);
+  assert.deepEqual(JSON.parse(conflict.calls[2].options.body),{artist_id:factor,expected_submission:timestamp,mark_reviewed:true});
+});

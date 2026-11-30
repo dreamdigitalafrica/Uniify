@@ -10,7 +10,9 @@
 <!-- Responsive -->
 <meta content="IE=edge" http-equiv="X-UA-Compatible">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<meta content="Your music. Your next move. Uniify helps independent artists plan releases, adapt their roadmap, and see long-term Career Progress." name="description"><link href="css/purple.css" rel="stylesheet"><link href="css/experience.css" rel="stylesheet"><link rel="stylesheet" href="css/refinement.css"><script src="js/theme-preference.js"></script></head>
+<meta content="Your music. Your next move. Uniify helps independent artists plan releases, adapt their roadmap, and see long-term Career Progress." name="description"><link href="css/purple.css" rel="stylesheet"><link href="css/experience.css" rel="stylesheet"><link rel="stylesheet" href="css/refinement.css"><script src="js/theme-preference.js"></script><link rel="stylesheet" href="/css/review.css">
+<script src="/js/review.js" defer></script>
+</head>
 <body class="tm-magic-cursor uniify-landing">
 <div class="page-wrapper">
 
@@ -611,6 +613,41 @@
 </div>
 </section>
 <!--End Contact -->
+<section id="leave-review" class="landing-review" aria-labelledby="review-title">
+  <div class="theme-container">
+    <div class="landing-review-panel">
+      <div class="landing-review-intro">
+        <h2 id="review-title">Leave a review</h2>
+        <p>How has Uniify worked for you? Tell us what helped and what we could improve.</p>
+        <p class="landing-review-note">Your review goes to the Uniify team.</p>
+      </div>
+      <div class="landing-review-controls">
+        <p id="landing-review-status" role="status">Checking sign-in…</p>
+        <div id="landing-review-signin" hidden>
+          <a href="/signin?next=review" class="theme-btn-one">Sign in to leave a review</a>
+        </div>
+        <button hidden id="landing-review-retry" class="theme-btn-one" type="button">Try again</button>
+        <form id="landing-review-form" hidden>
+          <fieldset>
+            <legend>Your rating</legend>
+            <div class="review-ratings">
+              <label><input type="radio" name="rating" value="1" required aria-label="1 star"><span aria-hidden="true">1</span></label>
+              <label><input type="radio" name="rating" value="2" required aria-label="2 stars"><span aria-hidden="true">2</span></label>
+              <label><input type="radio" name="rating" value="3" required aria-label="3 stars"><span aria-hidden="true">3</span></label>
+              <label><input type="radio" name="rating" value="4" required aria-label="4 stars"><span aria-hidden="true">4</span></label>
+              <label><input type="radio" name="rating" value="5" required aria-label="5 stars"><span aria-hidden="true">5</span></label>
+            </div>
+            <div class="review-rating-key"><small>Poor</small><small>Excellent</small></div>
+          </fieldset>
+          <label for="landing-review-message">Your review</label>
+          <textarea id="landing-review-message" name="message" rows="4" minlength="10" maxlength="1500" required placeholder="Tell us about your experience with Uniify."></textarea>
+          <button class="theme-btn-one" type="submit">Send review</button>
+        </form>
+        <noscript><p>Enable JavaScript to leave a review.</p></noscript>
+      </div>
+    </div>
+  </div>
+</section>
 <!-- Footer Section Start -->
 <footer class="footer-section fix bg-cover" style="background-image: url('images/icons/footer-line.png');">
 <div class="container">
@@ -670,6 +707,7 @@
 <ul class="footer-menu">
 
 <li><a href="#faq">Your data</a></li>
+<li><a href="#leave-review">Leave a review</a></li>
 
 </ul>
 </div>

@@ -21,6 +21,7 @@
       <a href="#releases" aria-label="Releases" title="Releases"><svg aria-hidden="true"><use href="/images/admin-icons.svg#disc"/></svg><span>Releases</span></a>
       <p class="nav-heading" aria-hidden="true">Communications</p>
       <a href="#promotions" aria-label="Promotions" title="Promotions"><svg aria-hidden="true"><use href="/images/admin-icons.svg#mail"/></svg><span>Promotions</span></a>
+      <a href="#reviews" aria-label="Reviews" title="Reviews"><svg aria-hidden="true"><use href="/images/admin-icons.svg#star"/></svg><span>Reviews</span></a>
     </nav>
   </aside>
   <header class="admin-header">
@@ -148,6 +149,26 @@
           <form method="dialog"><button class="button secondary" aria-label="Close email preview">Close</button></form>
           <p class="meta">Email preview</p><h2 id="preview-subject"></h2><p id="preview-message"></p>
         </dialog>
+      </section>
+      <section id="reviews" class="report-view" aria-label="Artist reviews" hidden>
+        <dl id="reviews-kpis" class="report-kpis"></dl>
+        <section class="report-card">
+          <div class="section-head">
+            <h2>Submitted reviews</h2>
+            <div class="range">
+              <label for="review-filter">Show</label>
+              <select id="review-filter">
+                <option value="new">New reviews</option><option value="reviewed">Reviewed</option><option value="all">All reviews</option>
+              </select>
+            </div>
+          </div>
+          <p id="review-admin-status" class="meta" role="status"></p>
+          <div id="reviews-list" class="reviews-list"></div>
+          <div class="pagination"><span id="review-count"></span><div>
+            <button type="button" class="button secondary" id="reviews-previous">Previous</button>
+            <button type="button" class="button secondary" id="reviews-next">Next</button>
+          </div></div>
+        </section>
       </section>
     </div>
   </main>

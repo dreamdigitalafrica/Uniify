@@ -11,6 +11,7 @@ const views = {
   activation: { title: 'Activation', description: 'Follow artists from sign-up to their first meaningful action.' },
   releases: { title: 'Releases', description: 'Track release plans and roadmap progress across artist workspaces.' },
   'artist-record': { title: 'Artist record', description: '' },
+  reviews: { title: 'Artist reviews', description: 'Read feedback submitted from the Uniify landing page.' },
   promotions: { title: 'Email promotions', description: 'Draft and preview promotional emails for your artist community.' }
 };
 let page = 1;
@@ -54,8 +55,8 @@ function showGate(message) {
   $('campaign-heading').textContent = 'Email draft';
   $('campaign-status').textContent = '';
   if ($('campaign-preview').open) $('campaign-preview').close();
-  for (const id of ['preview-subject', 'preview-message', 'promotion-count']) $(id).textContent = '';
-  for (const id of ['artist-content', 'promotion-list', 'overview-kpis', 'registration-trend']) $(id).replaceChildren();
+  for (const id of ['preview-subject', 'preview-message', 'promotion-count', 'review-admin-status', 'review-count']) $(id).textContent = '';
+  for (const id of ['artist-content', 'promotion-list', 'overview-kpis', 'registration-trend', 'reviews-kpis', 'reviews-list']) $(id).replaceChildren();
   $('gate').hidden = false;
   $('gate-status').textContent = message;
   for (const id of ['recent', 'funnel-steps', 'artist-rows', 'activation-kpis', 'activation-steps', 'cohort-rows', 'release-kpis', 'release-steps', 'roadmap-steps']) $(id).replaceChildren();
@@ -328,13 +329,21 @@ async function load() {
   const artistId = hash.match(/^artists\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i)?.[1];
   const view = artistId ? 'artist-record' : Object.hasOwn(views, hash) && hash !== 'artist-record' ? hash : 'overview';
   const isPromotion = view === 'promotions';
+  const isReviews = view === 'reviews';
+  if (isReviews) {
+    $('reviews-list').replaceChildren();
+    $('review-count').textContent = '';
+    $('reviews-previous').disabled = $('reviews-next').disabled = true;
+  } else {
+    $('review-admin-status').textContent = '';
+  }
   const activeTab = artistId ? 'artists' : view;
-  $('period').closest('label').hidden = Boolean(artistId || isPromotion);
+  $('period').closest('label').hidden = Boolean(artistId || isPromotion || isReviews);
   $('artist-content').replaceChildren();
   const isDirectory = view === 'artists';
   $('page-title').textContent = views[view].title;
   $('page-description').textContent = views[view].description;
-  for (const id of Object.keys(views)) $(id).hidden = id !== view || (!isDirectory && !isPromotion);
+  for (const id of Object.keys(views)) $(id).hidden = id !== view || (!isDirectory && !isPromotion && !isReviews);
   $('artist-rows').replaceChildren();
   $('page-count').textContent = '';
   $('previous').disabled = $('next').disabled = true;
@@ -347,9 +356,10 @@ async function load() {
   try {
     const params = new URLSearchParams({ days: $('period').value, page: isDirectory ? page : 1,
       q: isDirectory ? search : '', view });
-    const action = artistId ? 'staff-artist' : isPromotion ? 'staff-promotions' : 'staff-dashboard';
+    const action = artistId ? 'staff-artist' : isPromotion ? 'staff-promotions' : isReviews ? 'staff-reviews' : 'staff-dashboard';
     const filters = artistId ? new URLSearchParams({ id: artistId }) : isPromotion
-      ? new URLSearchParams({ archived: archiveFilter, page: promotionPage }) : params;
+      ? new URLSearchParams({ archived: archiveFilter, page: promotionPage }) : isReviews
+        ? new URLSearchParams({ filter: $('review-filter').value, page: reviewPage }) : params;
     const result = await api(action, { params: filters, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (isDirectory) {
@@ -359,6 +369,10 @@ async function load() {
     } else if (artistId) {
       artistRecord(result);
       $(view).hidden = false;
+    } else if (isReviews) {
+      const lastPage = Math.max(1, Math.ceil(result.matching / 15));
+      if (reviewPage > lastPage) { reviewPage = lastPage; return load(); }
+      renderReviews(result);
     } else if (isPromotion) {
       const lastPage = Math.max(1, Math.ceil(result.total / 12));
       if (promotionPage > lastPage) { promotionPage = lastPage; return load(); }
@@ -367,7 +381,7 @@ async function load() {
       ({ overview, activation, releases })[view](result);
       $(view).hidden = false;
     }
-    $('report-status').textContent = isDirectory || artistId || isPromotion ? '' : 'Based on artists who joined during the selected period.';
+    $('report-status').textContent = isDirectory || artistId || isPromotion || isReviews ? '' : 'Based on artists who joined during the selected period.';
   } catch (error) {
     if (controller.signal.aborted) return;
     if (error.status === 401 || error.status === 403) {
@@ -646,4 +660,59 @@ $('admin-theme').addEventListener('click', () => {
   setAdminTheme(theme);
   try { localStorage.setItem('uniify-admin-theme', theme); } catch { /* Theme still applies for this visit. */ }
 });
+let reviewPage = 1;
+let reviewSaving = false;
+
+function renderReviews({ reviews, total, pending, average, matching }) {
+  renderStats('reviews-kpis', [
+    ['Total reviews', total], ['New reviews', pending], ['Average rating', average === null ? '—' : average + ' / 5']
+  ]);
+  const cards = reviews.map(review => {
+    const card = element('article', undefined, 'review-entry');
+    const head = element('div', undefined, 'review-entry-head');
+    const identity = element('div');
+    identity.append(artistLink({ id: review.id, artist: review.artist }),
+      element('p', formatDate(review.submittedAt) + ' · ' + review.rating + ' / 5 stars', 'meta'));
+    const button = element('button', review.reviewed ? 'Reopen' : 'Mark reviewed', 'button secondary');
+    button.type = 'button';
+    button.addEventListener('click', () => updateReview(review));
+    head.append(identity, button);
+    card.append(head, element('p', review.message, 'review-message'));
+    return card;
+  });
+  $('reviews-list').replaceChildren(...(cards.length ? cards : [element('p', 'No reviews in this view.', 'meta')]));
+  $('review-count').textContent = number.format(matching) + (matching === 1 ? ' review' : ' reviews');
+  $('reviews-previous').disabled = reviewPage === 1;
+  $('reviews-next').disabled = reviewPage * 15 >= matching;
+}
+
+async function updateReview(review) {
+  if (reviewSaving) return;
+  reviewSaving = true;
+  $('reviews-list').inert = true;
+  $('review-admin-status').textContent = 'Updating review…';
+  try {
+    await api('staff-update-review', { data: {
+      id: review.id, submittedAt: review.submittedAt, reviewed: !review.reviewed
+    } });
+    if (!staffReady || location.hash !== '#reviews') return;
+    $('review-admin-status').textContent = review.reviewed ? 'Review reopened.' : 'Marked as reviewed.';
+    await load();
+  } catch (error) {
+    if (!staffReady) return;
+    if (error.status === 401 || error.status === 403) {
+      showGate(error.message);
+      signInLink();
+    } else if (location.hash === '#reviews') {
+      $('review-admin-status').textContent = error.message;
+    }
+  } finally {
+    reviewSaving = false;
+    $('reviews-list').inert = false;
+  }
+}
+
+$('review-filter').addEventListener('change', () => { reviewPage = 1; $('review-admin-status').textContent = ''; load(); });
+$('reviews-previous').addEventListener('click', () => { reviewPage--; load(); });
+$('reviews-next').addEventListener('click', () => { reviewPage++; load(); });
 boot();
