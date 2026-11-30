@@ -11,16 +11,27 @@
   <script src="/js/admin.js" defer></script>
 </head>
 <body>
+  <aside id="admin-sidebar" class="admin-sidebar" aria-label="Staff workspace" hidden>
+    <a class="brand" href="/admin"><img src="/images/uniify-favicon.png" alt="" width="34" height="34"><span>Uniify Admin</span></a>
+    <nav id="admin-nav" aria-label="Staff navigation">
+      <p class="nav-heading" aria-hidden="true">Workspace</p>
+      <a href="#overview" aria-label="Overview" title="Overview" aria-current="page"><svg aria-hidden="true"><use href="/images/admin-icons.svg#grid"/></svg><span>Overview</span></a>
+      <a href="#artists" aria-label="Artists" title="Artists"><svg aria-hidden="true"><use href="/images/admin-icons.svg#users"/></svg><span>Artists</span></a>
+      <a href="#activation" aria-label="Activation" title="Activation"><svg aria-hidden="true"><use href="/images/admin-icons.svg#activity"/></svg><span>Activation</span></a>
+      <a href="#releases" aria-label="Releases" title="Releases"><svg aria-hidden="true"><use href="/images/admin-icons.svg#disc"/></svg><span>Releases</span></a>
+      <p class="nav-heading" aria-hidden="true">Communications</p>
+      <a href="#promotions" aria-label="Promotions" title="Promotions"><svg aria-hidden="true"><use href="/images/admin-icons.svg#mail"/></svg><span>Promotions</span></a>
+    </nav>
+  </aside>
   <header class="admin-header">
     <div class="header-inner">
-      <a class="brand" href="/admin"><img src="/images/uniify-favicon.png" alt="" width="32" height="32"> Uniify Admin</a>
-      <nav id="admin-nav" aria-label="Staff navigation" hidden>
-        <a href="#overview" aria-current="page">Overview</a>
-        <a href="#artists">Artists</a>
-        <a href="#activation">Activation</a>
-        <a href="#releases">Releases</a>
-      </nav>
-      <button type="button" id="signout" class="text-button" hidden>Sign out</button>
+      <button class="icon-button" id="sidebar-toggle" type="button" aria-controls="admin-sidebar" aria-expanded="false" aria-label="Toggle sidebar" title="Toggle sidebar" hidden><svg aria-hidden="true"><use href="/images/admin-icons.svg#menu"/></svg></button>
+      <a class="brand" id="gate-brand" href="/admin"><img src="/images/uniify-favicon.png" alt="" width="32" height="32"> Uniify Admin</a>
+      <form id="quick-search" role="search" hidden><svg aria-hidden="true"><use href="/images/admin-icons.svg#search"/></svg><input type="search" maxlength="120" aria-label="Search the artist directory" placeholder="Search artists"></form>
+      <div class="header-actions">
+        <button type="button" id="admin-theme" class="icon-button" aria-label="Switch to dark theme" title="Switch to dark theme"><svg aria-hidden="true"><use href="/images/admin-icons.svg#moon"/></svg></button>
+        <button type="button" id="signout" class="icon-button" aria-label="Sign out" title="Sign out" hidden><svg aria-hidden="true"><use href="/images/admin-icons.svg#log-out"/></svg></button>
+      </div>
     </div>
   </header>
   <main class="shell">
@@ -42,29 +53,23 @@
         </label><button id="refresh-report" class="button secondary" type="button">Refresh</button></div>
       </div>
       <p id="report-status" role="status"></p>
-      <section id="overview" class="overview-grid" aria-label="Overview" hidden>
-        <div class="main-column">
-          <section class="hero">
-            <div><h2>New artist accounts</h2><strong id="registered"></strong><p id="hero-detail"></p></div>
-            <a class="button inverse" href="#artists">View artists</a>
+      <section id="overview" aria-label="Overview" hidden>
+        <dl class="report-kpis" id="overview-kpis"></dl>
+        <div class="overview-grid">
+          <section class="report-card">
+            <div class="report-heading"><h2>Registration trend</h2><p>Latest weeks with sign-ups in the selected period.</p></div>
+            <ol id="registration-trend" class="trend"></ol>
           </section>
-          <section aria-labelledby="recent-title">
-            <div class="section-head"><h2 id="recent-title">Recent registrations</h2><a href="#artists">All artists</a></div>
-            <ul class="recent-list" id="recent"></ul>
-          </section>
-        </div>
-        <aside class="side-column">
-          <section aria-labelledby="activity-title">
-            <h2 id="activity-title">Workspace activity</h2>
-            <dl class="mini-stats" id="activity"></dl>
-          </section>
-          <section class="funnel" aria-labelledby="funnel-title">
+          <section class="report-card funnel" aria-labelledby="funnel-title">
             <div class="section-head"><h2 id="funnel-title">Artist activation</h2><a href="#activation">View report</a></div>
             <ol id="funnel-steps"></ol>
             <p id="activation-rate"></p>
-
           </section>
-        </aside>
+        </div>
+        <section class="report-card" aria-labelledby="recent-title">
+            <div class="section-head"><h2 id="recent-title">Recent registrations</h2><a href="#artists">All artists</a></div>
+            <ul class="recent-list" id="recent"></ul>
+        </section>
       </section>
       <section id="artists" aria-label="Artist directory" hidden>
         <form id="search-form" role="search">
@@ -108,6 +113,41 @@
             <ol id="roadmap-steps"></ol>
           </aside>
         </div>
+      </section>
+      <section id="artist-record" aria-label="Artist record" hidden>
+        <a href="#artists" class="back-link"><svg aria-hidden="true"><use href="/images/admin-icons.svg#arrow-left"/></svg>Artist directory</a>
+        <div id="artist-content"></div>
+      </section>
+      <section id="promotions" aria-label="Email promotions" hidden>
+        <div class="promotion-toolbar">
+          <div class="segment" role="group" aria-label="Campaign status"><button type="button" data-archive-filter="false" aria-pressed="true">Drafts</button><button type="button" data-archive-filter="true" aria-pressed="false">Archived</button></div>
+          <button id="new-promotion" class="button" type="button"><svg aria-hidden="true"><use href="/images/admin-icons.svg#plus"/></svg>New campaign</button>
+        </div>
+        <div class="overview-grid promotion-grid">
+          <section class="report-card"><h2>Campaigns</h2><div id="promotion-list"></div>
+            <div class="pagination"><span id="promotion-count"></span><div><button id="promotion-previous" class="button secondary" type="button">Previous</button> <button id="promotion-next" class="button secondary" type="button">Next</button></div></div>
+          </section>
+          <section class="report-card">
+            <h2 id="campaign-heading">Email draft</h2>
+            <p id="campaign-empty" class="meta">Select a campaign or start a new one.</p>
+            <form id="campaign-form" hidden>
+              <label>Campaign name<input name="title" maxlength="120" required></label>
+              <label>Intended audience<select name="audience" aria-describedby="audience-help"><option>All opted-in artists</option><option>New artists</option><option>Active artists</option><option>Release planners</option></select></label><p id="audience-help" class="meta">Choose a target group for planning this draft.</p>
+              <label>Email subject<input name="subject" maxlength="150" required></label>
+              <label>Message<textarea name="message" rows="8" maxlength="8000" required></textarea></label>
+              <div class="form-actions">
+                <button type="submit" class="button">Save draft</button>
+                <button id="preview-campaign" type="button" class="button secondary">Preview</button>
+                <button id="archive-campaign" type="button" class="button secondary" hidden>Archive</button>
+              </div>
+            </form>
+            <p id="campaign-status" class="meta" role="status"></p>
+          </section>
+        </div>
+        <dialog id="campaign-preview" class="report-card">
+          <form method="dialog"><button class="button secondary" aria-label="Close email preview">Close</button></form>
+          <p class="meta">Email preview</p><h2 id="preview-subject"></h2><p id="preview-message"></p>
+        </dialog>
       </section>
     </div>
   </main>

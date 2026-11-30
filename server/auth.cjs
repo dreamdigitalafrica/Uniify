@@ -1,7 +1,7 @@
 'use strict';
 const {randomBytes,createHash}=require('node:crypto');
 const {handleStaff}=require('./staff.cjs');
-const staffActions=new Set(['staff-access','staff-dashboard','staff-enroll','staff-verify']);
+const staffActions=new Set(['staff-access','staff-dashboard','staff-enroll','staff-verify','staff-artist','staff-promotions','staff-save-promotion']);
 // Supabase owns identities, password hashing, email codes and refresh-token rotation.
 const URL_DEFAULT='https://stnetlqzgmuaqormvnvg.supabase.co';
 const ORIGIN_DEFAULT='https://www.uniifyforartists.com';
@@ -28,7 +28,7 @@ function createHandler({fetchImpl=fetch,env=process.env}={}){
   const send=(status,data)=>res.status(status).json(data);
   try{
    const action=req.query?.action||new URL(req.url,'https://local').pathname.split('/').pop();
-   const read=action==='staff-access'||action==='staff-dashboard'||action==='providers'||action==='session'||(action==='workspace'&&req.method==='GET');
+   const read=action==='staff-access'||action==='staff-dashboard'||action==='staff-artist'||action==='staff-promotions'||action==='providers'||action==='session'||(action==='workspace'&&req.method==='GET');
    if(req.method!==(action==='workspace'&&!read?'PUT':read?'GET':'POST')){res.setHeader('Allow',action==='workspace'?'GET, PUT':read?'GET':'POST');return send(405,{error:'Method not allowed.'});}
    const origin=env.VERCEL_ENV==='preview'&&env.VERCEL_URL?'https://'+env.VERCEL_URL:env.APP_ORIGIN||ORIGIN_DEFAULT;
    if(!read){

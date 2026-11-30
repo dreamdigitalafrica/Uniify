@@ -17,6 +17,8 @@ async function handleStaff({ action, api, base, body, fetchImpl, key, query, rej
       reject(503, 'The staff service is temporarily unavailable.');
     }
     if (response.status === 403) reject(403, 'Staff access is required.');
+    if (response.status === 404 && name === 'admin_artist_record') reject(404, 'Artist record not found.');
+    if (response.status === 409 && name === 'admin_save_promotion') reject(409, 'This draft was updated elsewhere. Reload campaigns and reopen the draft.');
     if (!response.ok) reject(503, 'The staff service is temporarily unavailable.');
     return response.json();
   }
@@ -61,6 +63,31 @@ async function handleStaff({ action, api, base, body, fetchImpl, key, query, rej
   }
 
   if (access.mfa !== true) reject(403, 'Verify your authenticator to continue.');
+  if (action === 'staff-artist') {
+    const id = query.get('id');
+    if (!uuid.test(id || '')) reject(400, 'Invalid artist record.');
+    return send(200, await rpc('admin_artist_record', { artist_id: id }));
+  }
+  if (action === 'staff-promotions') {
+    const page = Number(query.get('page') ?? 1);
+    const archived = query.get('archived') ?? 'false';
+    if (!Number.isInteger(page) || page < 1 || page > 83334 || !['true', 'false'].includes(archived)) {
+      reject(400, 'Invalid campaign filters.');
+    }
+    return send(200, await rpc('admin_promotions', { show_archived: archived === 'true', page_offset: (page - 1) * 12 }));
+  }
+  if (action === 'staff-save-promotion') {
+    const { id, revision, title, subject, audience, message, archived } = body;
+    const validText = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max;
+    if ((id !== null && (typeof id !== 'string' || !uuid.test(id))) || !Number.isInteger(revision) ||
+        revision > 2147483646 || (id === null ? revision !== 0 : revision < 1) ||
+        !validText(title, 120) || !validText(subject, 150) || /[\r\n]/.test(subject) || !validText(message, 8000) ||
+        !['All opted-in artists', 'New artists', 'Active artists', 'Release planners'].includes(audience) ||
+        typeof archived !== 'boolean' || (id === null && archived)) reject(400, 'Invalid campaign draft.');
+    return send(200, await rpc('admin_save_promotion', {
+      draft_id: id, expected_revision: revision, campaign: { title, subject, audience, message, archived }
+    }));
+  }
   const days = Number(query.get('days') ?? 30);
   const page = Number(query.get('page') ?? 1);
   const search = (query.get('q') || '').trim();

@@ -81,3 +81,42 @@ test('activation and release tabs request the aggregate report and enforce MFA',
     assert.deepEqual(JSON.parse(allowed.calls[2].options.body),{report:view,days:7});
   }
 });
+
+test('individual artist records require staff MFA and validate the ID before retrieval', async () => {
+  const path = 'staff-artist?id=' + factor;
+  const denied = await call(path, [[200,account],[200,{staff:true,mfa:false}]]);
+  assert.equal(denied.status,403);
+  assert.equal(denied.calls.length,2);
+  const invalid = await call('staff-artist?id=not-an-id', [[200,account],[200,{staff:true,mfa:true}]]);
+  assert.equal(invalid.status,400);
+  assert.equal(invalid.calls.length,2);
+  const allowed = await call(path, [[200,account],[200,{staff:true,mfa:true}],[200,{name:'Test artist'}]]);
+  assert.equal(allowed.status,200);
+  assert.match(allowed.calls[2].url,/\/rpc\/admin_artist_record$/);
+  assert.deepEqual(JSON.parse(allowed.calls[2].options.body), {artist_id:factor});
+});
+
+test('campaign draft writes are authenticated, validated and preserve conflicts', async () => {
+  const path = 'staff-save-promotion';
+  const body = {id:factor,revision:2,title:'New music',subject:'Release tools',message:'Plan your next release.',
+    audience:'Release planners',archived:false};
+  const denied = await call(path, [[200,account],[200,{staff:false,mfa:true}]], {method:'POST',body});
+  assert.equal(denied.status,403);
+  assert.equal(denied.calls.length,2);
+  const invalid = await call(path, [[200,account],[200,{staff:true,mfa:true}]],
+    {method:'POST',body:{...body,subject:'Hello\nWorld'}});
+  assert.equal(invalid.status,400);
+  assert.equal(invalid.calls.length,2);
+  const conflict = await call(path, [[200,account],[200,{staff:true,mfa:true}],[409,{}]], {method:'POST',body});
+  assert.equal(conflict.status,409);
+  assert.match(conflict.calls[2].url,/\/rpc\/admin_save_promotion$/);
+  const {id,revision,...campaign} = body;
+  assert.deepEqual(JSON.parse(conflict.calls[2].options.body),{draft_id:id,expected_revision:revision,campaign});
+});
+
+test('campaign archive filtering paginates using the staff session', async () => {
+  const allowed = await call('staff-promotions?archived=true&page=2',
+    [[200,account],[200,{staff:true,mfa:true}],[200,{total:0,drafts:[]}]]);
+  assert.equal(allowed.status,200);
+  assert.deepEqual(JSON.parse(allowed.calls[2].options.body),{show_archived:true,page_offset:12});
+});

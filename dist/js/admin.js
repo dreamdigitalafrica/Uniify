@@ -4,11 +4,14 @@ const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat();
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const utcDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+const weekDate = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const views = {
   overview: { title: 'Overview', description: 'See who’s joining and how artists are using Uniify.' },
   artists: { title: 'Artist directory', description: 'Find artists and review their setup and recent activity.' },
   activation: { title: 'Activation', description: 'Follow artists from sign-up to their first meaningful action.' },
-  releases: { title: 'Releases', description: 'Track release plans and roadmap progress across artist workspaces.' }
+  releases: { title: 'Releases', description: 'Track release plans and roadmap progress across artist workspaces.' },
+  'artist-record': { title: 'Artist record', description: '' },
+  promotions: { title: 'Email promotions', description: 'Draft and preview promotional emails for your artist community.' }
 };
 let page = 1;
 let search = '';
@@ -41,11 +44,22 @@ async function api(action, { data, params, signal } = {}) {
 function showGate(message) {
   staffReady = false;
   $('dashboard').hidden = true;
-  $('admin-nav').hidden = true;
+  document.body.classList.remove('staff-ready', 'menu-open');
+  for (const id of ['admin-sidebar', 'sidebar-toggle', 'quick-search']) $(id).hidden = true;
+  $('gate-brand').hidden = false;
+  activeDraft = null;
+  $('campaign-form').reset();
+  $('campaign-form').hidden = true;
+  $('campaign-empty').hidden = false;
+  $('campaign-heading').textContent = 'Email draft';
+  $('campaign-status').textContent = '';
+  if ($('campaign-preview').open) $('campaign-preview').close();
+  for (const id of ['preview-subject', 'preview-message', 'promotion-count']) $(id).textContent = '';
+  for (const id of ['artist-content', 'promotion-list', 'overview-kpis', 'registration-trend']) $(id).replaceChildren();
   $('gate').hidden = false;
   $('gate-status').textContent = message;
-  for (const id of ['recent', 'activity', 'funnel-steps', 'artist-rows', 'activation-kpis', 'activation-steps', 'cohort-rows', 'release-kpis', 'release-steps', 'roadmap-steps']) $(id).replaceChildren();
-  for (const id of ['registered', 'hero-detail', 'activation-rate', 'page-count', 'report-status']) $(id).textContent = '';
+  for (const id of ['recent', 'funnel-steps', 'artist-rows', 'activation-kpis', 'activation-steps', 'cohort-rows', 'release-kpis', 'release-steps', 'roadmap-steps']) $(id).replaceChildren();
+  for (const id of ['activation-rate', 'page-count', 'report-status']) $(id).textContent = '';
   $('search').value = '';
   $('gate-controls').replaceChildren();
 }
@@ -111,7 +125,10 @@ async function boot() {
       staffReady = true;
       $('gate').hidden = true;
       $('dashboard').hidden = false;
-      $('admin-nav').hidden = false;
+      document.body.classList.add('staff-ready');
+      for (const id of ['admin-sidebar', 'sidebar-toggle', 'quick-search']) $(id).hidden = false;
+      $('gate-brand').hidden = true;
+      syncSidebar();
       await load();
       return;
     }
@@ -146,21 +163,36 @@ function status(artist) {
 }
 
 function formatDate(value) {
-  return value ? date.format(new Date(value)) : '—';
+  const parsed = new Date(value);
+  if (!value || Number.isNaN(parsed.valueOf())) return '—';
+  return (/^\d{4}-\d{2}-\d{2}$/.test(value) ? utcDate : date).format(parsed);
 }
 
 function overview({ totals, artists }) {
-  $('registered').textContent = number.format(totals.registered);
-  $('hero-detail').textContent = number.format(totals.onboarded) + ' completed onboarding';
-  renderStats('activity', [
-    ['Active in 7 days', totals.active7],
-    ['Active in 30 days', totals.active30],
-    ['Assessed', totals.assessed]
+  renderStats('overview-kpis', [
+    ['Artist registrations', totals.registered, 'users'], ['Onboarded artists', totals.onboarded, 'check-circle'],
+    ['Active in 7 days', totals.active7, 'activity'], ['Career assessments', totals.assessed, 'grid']
   ]);
+  const weeks = totals.registrationWeeks || [];
+  const highest = Math.max(1, ...weeks.map(week => week.count));
+  $('registration-trend').replaceChildren(...weeks.map(week => {
+    const item = element('li');
+    const when = formatDate(week.week);
+    const count = element('strong', number.format(week.count));
+    const bar = element('span', undefined, 'trend-bar');
+    bar.style.setProperty('--height', week.count / highest * 100 + '%');
+    bar.setAttribute('aria-hidden', 'true');
+    const label = element('time', weekDate.format(new Date(week.week)));
+    label.dateTime = week.week;
+    label.setAttribute('aria-label', 'Week of ' + when);
+    item.append(count, bar, label);
+    return item;
+  }));
+  if (!weeks.length) $('registration-trend').append(element('li', 'No registrations in this period.', 'meta'));
   $('recent').replaceChildren(...artists.slice(0, 6).map(artist => {
     const row = element('li');
     const details = element('div');
-    details.append(element('strong', artist.artist), element('p', status(artist), 'meta'));
+    details.append(artistLink(artist), element('p', status(artist), 'meta'));
     const time = element('time', formatDate(artist.createdAt), 'meta');
     time.dateTime = artist.createdAt;
     row.append(element('span', artist.artist.slice(0, 2).toUpperCase(), 'avatar'), details, time);
@@ -179,8 +211,17 @@ function rate(value, total) {
 }
 
 function renderStats(id, values) {
-  $(id).replaceChildren(...values.map(([label, value]) => {
+  $(id).replaceChildren(...values.map(([label, value, icon]) => {
     const card = element('div');
+    if (icon) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const glyph = document.createElementNS(ns, 'svg');
+      glyph.setAttribute('aria-hidden', 'true');
+      const use = document.createElementNS(ns, 'use');
+      use.setAttribute('href', '/images/admin-icons.svg#' + icon);
+      glyph.append(use);
+      card.append(glyph);
+    }
     card.append(element('dt', label), element('dd', typeof value === 'number' ? number.format(value) : value));
     return card;
   }));
@@ -254,7 +295,7 @@ function directory({ artists, totalArtists }) {
   const rows = artists.map(artist => {
     const row = element('tr');
     const name = element('td');
-    name.append(element('strong', artist.artist), element('small', artist.email || '—'));
+    name.append(artistLink(artist), element('small', artist.email || '—'));
     const setup = element('td');
     setup.append(element('span', status(artist), 'tag'));
     const career = element('td');
@@ -284,34 +325,49 @@ async function load() {
   const controller = new AbortController();
   request = controller;
   const hash = location.hash.slice(1);
-  const view = Object.hasOwn(views, hash) ? hash : 'overview';
+  const artistId = hash.match(/^artists\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i)?.[1];
+  const view = artistId ? 'artist-record' : Object.hasOwn(views, hash) && hash !== 'artist-record' ? hash : 'overview';
+  const isPromotion = view === 'promotions';
+  const activeTab = artistId ? 'artists' : view;
+  $('period').closest('label').hidden = Boolean(artistId || isPromotion);
+  $('artist-content').replaceChildren();
   const isDirectory = view === 'artists';
   $('page-title').textContent = views[view].title;
   $('page-description').textContent = views[view].description;
-  for (const id of Object.keys(views)) $(id).hidden = id !== 'artists' || !isDirectory;
+  for (const id of Object.keys(views)) $(id).hidden = id !== view || (!isDirectory && !isPromotion);
   $('artist-rows').replaceChildren();
   $('page-count').textContent = '';
   $('previous').disabled = $('next').disabled = true;
   for (const link of $('admin-nav').querySelectorAll('a')) {
-    if (link.hash === '#' + view) link.setAttribute('aria-current', 'page');
+    if (link.hash === '#' + activeTab) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  $('report-status').textContent = 'Loading report…';
+  $('report-status').textContent = 'Loading…';
   $('refresh-report').disabled = true;
   try {
     const params = new URLSearchParams({ days: $('period').value, page: isDirectory ? page : 1,
       q: isDirectory ? search : '', view });
-    const result = await api('staff-dashboard', { params, signal: controller.signal });
+    const action = artistId ? 'staff-artist' : isPromotion ? 'staff-promotions' : 'staff-dashboard';
+    const filters = artistId ? new URLSearchParams({ id: artistId }) : isPromotion
+      ? new URLSearchParams({ archived: archiveFilter, page: promotionPage }) : params;
+    const result = await api(action, { params: filters, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (isDirectory) {
       const lastPage = Math.max(1, Math.ceil(result.totalArtists / 25));
       if (page > lastPage) { page = lastPage; return load(); }
       directory(result);
+    } else if (artistId) {
+      artistRecord(result);
+      $(view).hidden = false;
+    } else if (isPromotion) {
+      const lastPage = Math.max(1, Math.ceil(result.total / 12));
+      if (promotionPage > lastPage) { promotionPage = lastPage; return load(); }
+      renderPromotions(result);
     } else {
       ({ overview, activation, releases })[view](result);
       $(view).hidden = false;
     }
-    $('report-status').textContent = isDirectory ? '' : 'Based on artists who joined during the selected period.';
+    $('report-status').textContent = isDirectory || artistId || isPromotion ? '' : 'Based on artists who joined during the selected period.';
   } catch (error) {
     if (controller.signal.aborted) return;
     if (error.status === 401 || error.status === 403) {
@@ -326,7 +382,9 @@ async function load() {
 }
 
 window.addEventListener('hashchange', () => {
-  page = 1;
+  if (!location.hash.startsWith('#artists')) page = 1;
+  document.body.classList.remove('menu-open');
+  syncSidebar();
   if (staffReady) {
     load();
     $('page-title').focus({preventScroll:true});
@@ -355,5 +413,237 @@ $('signout').addEventListener('click', async () => {
   } finally {
     $('signout').disabled = false;
   }
+});
+function artistLink(artist) {
+  if (!artist.id) return element('strong', artist.artist);
+  const link = element('a', artist.artist, 'artist-link');
+  link.href = '#artists/' + artist.id;
+  return link;
+}
+
+function recordCard(title, content, note) {
+  const card = element('section', undefined, 'report-card');
+  card.append(element('h2', title));
+  if (note) card.append(element('p', note, 'meta'));
+  card.append(content);
+  return card;
+}
+
+function recordTable(labels, rows, empty, caption) {
+  if (!rows.length) return element('p', empty, 'meta record-empty');
+  const box = element('div', undefined, 'table-box compact-table');
+  box.tabIndex = 0;
+  box.setAttribute('role', 'region');
+  box.setAttribute('aria-label', caption);
+  const table = element('table');
+  const header = table.createTHead().insertRow();
+  for (const label of labels) {
+    const cell = element('th', label);
+    cell.scope = 'col';
+    header.append(cell);
+  }
+  const body = table.createTBody();
+  for (const values of rows) {
+    const row = body.insertRow();
+    for (const value of values) row.append(element('td', value ?? '—'));
+  }
+  box.append(table);
+  return box;
+}
+
+function artistRecord(record) {
+  const { profile, totals } = record;
+  $('page-title').textContent = record.name;
+  $('page-description').textContent = record.email || 'Email unavailable';
+  const stats = element('dl', undefined, 'report-kpis');
+  stats.id = 'artist-kpis';
+  const grid = element('div', undefined, 'record-grid');
+  const info = element('dl', undefined, 'record-fields');
+  for (const [label, value] of [
+    ['Account', status({ verified: record.verified, onboarded: Boolean(profile.onboardedAt) })],
+    ['Joined', formatDate(record.createdAt)], ['Last sign-in', formatDate(record.lastSignIn)],
+    ['Workspace updated', formatDate(record.updatedAt)], ['Role', profile.role], ['Career stage', profile.stage],
+    ['Current goal', profile.goal], ['Weekly availability', profile.hours]
+  ]) {
+    const field = element('div');
+    field.append(element('dt', label), element('dd', value || '—'));
+    info.append(field);
+  }
+  const bio = element('div', undefined, 'artist-bio');
+  bio.append(element('p', profile.bio || 'No biography added.', 'record-bio'));
+  const links = element('ul', undefined, 'record-links');
+  for (const { label, url } of record.links) {
+    let target;
+    try { target = new URL(url); } catch { continue; }
+    if (!['https:', 'http:'].includes(target.protocol) || target.username || target.password) continue;
+    const link = element('a', label || target.hostname);
+    link.href = target.href;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const item = element('li');
+    item.append(link);
+    links.append(item);
+  }
+  bio.append(links.children.length ? links : element('p', 'No streaming or social links added.', 'meta'));
+  grid.append(recordCard('Account and career', info), recordCard('Biography and links', bio),
+    recordCard('Release plans', recordTable(['Release', 'Type', 'Status', 'Target', 'Released'],
+      record.releases.map(r => [r.title, r.type, r.status, formatDate(r.target), formatDate(r.delivered)]),
+      'No release plans saved.', 'Release plans'), totals.releases > 30 ? 'Latest 30 by target date.' : ''),
+    recordCard('Roadmap', recordTable(['Task', 'Status', 'Due'],
+      record.tasks.map(t => [t.title, t.status, formatDate(t.due)]), 'No active roadmap tasks.', 'Roadmap tasks'),
+      totals.tasks > 30 ? 'Showing up to 30 tasks, earliest due first.' : ''),
+    recordCard('Assessment history', recordTable(['Date', 'Score'],
+      record.assessments.map(a => [formatDate(a.date), a.score ?? '—']), 'No completed assessments.', 'Latest assessments'),
+      'Up to 12 recent assessments.'),
+    recordCard('Weekly check-ins', recordTable(['Submitted'],
+      record.checkins.map(c => [formatDate(c)]), 'No weekly check-ins recorded.', 'Weekly check-ins'),
+      'Up to 12 recent check-ins.'));
+  $('artist-content').replaceChildren(stats, grid);
+  renderStats(stats.id, [['Release plans', totals.releases], ['Roadmap tasks', totals.tasks],
+    ['Completed tasks', totals.completed], ['Weekly check-ins', totals.checkins]]);
+}
+
+let activeDraft = null;
+let archiveFilter = false;
+let promotionPage = 1;
+const campaignForm = $('campaign-form');
+
+function openCampaign(draft) {
+  activeDraft = draft;
+  campaignForm.reset();
+  for (const key of ['title', 'audience', 'subject', 'message']) {
+    if (draft) campaignForm.elements.namedItem(key).value = draft[key];
+  }
+  $('campaign-empty').hidden = true;
+  $('campaign-status').textContent = '';
+  $('campaign-heading').textContent = draft ? 'Edit email draft' : 'New email draft';
+  $('archive-campaign').hidden = !draft;
+  $('archive-campaign').textContent = draft?.archived ? 'Restore draft' : 'Archive';
+  campaignForm.hidden = false;
+  campaignForm.elements.namedItem('title').focus();
+}
+
+function renderPromotions({ drafts, total }) {
+  const rows = drafts.map(draft => {
+    const button = element('button', undefined, 'campaign-row');
+    button.type = 'button';
+    const primary = element('span', undefined, 'campaign-primary');
+    primary.append(element('strong', draft.title), element('small', draft.subject));
+    button.append(primary, element('span', formatDate(draft.updated_at), 'meta'));
+    button.addEventListener('click', () => openCampaign(draft));
+    return button;
+  });
+  $('promotion-list').replaceChildren(...(rows.length ? rows : [element('p', archiveFilter
+    ? 'No archived campaigns.' : 'No draft campaigns yet.', 'meta record-empty')]));
+  $('promotion-count').textContent = number.format(total) + (total === 1 ? ' campaign' : ' campaigns');
+  $('promotion-previous').disabled = promotionPage === 1;
+  $('promotion-next').disabled = promotionPage * 12 >= total;
+}
+
+async function saveCampaign(archived) {
+  if (!campaignForm.reportValidity()) return;
+  const draft = activeDraft;
+  const fields = Object.fromEntries(new FormData(campaignForm));
+  const controls = [...campaignForm.elements];
+  controls.forEach(control => { control.disabled = true; });
+  $('new-promotion').disabled = true;
+  $('promotion-list').inert = true;
+  $('campaign-status').textContent = 'Saving…';
+  try {
+    const saved = await api('staff-save-promotion', { data: {
+      ...fields, archived, id: draft?.id ?? null, revision: draft?.revision ?? 0
+    } });
+    if (!staffReady) return;
+    if (archiveFilter !== saved.archived) {
+      campaignForm.hidden = true;
+      campaignForm.reset();
+      activeDraft = null;
+      $('campaign-empty').hidden = false;
+      $('campaign-heading').textContent = 'Email draft';
+    } else {
+      activeDraft = saved;
+      $('campaign-heading').textContent = 'Edit email draft';
+      $('archive-campaign').hidden = false;
+      $('archive-campaign').textContent = saved.archived ? 'Restore draft' : 'Archive';
+    }
+    $('campaign-status').textContent = draft && draft.archived !== saved.archived
+      ? saved.archived ? 'Campaign archived.' : 'Campaign restored.' : 'Draft saved.';
+    if (location.hash === '#promotions') await load();
+  } catch (error) {
+    if (!staffReady) return;
+    if (error.status === 401 || error.status === 403) {
+      showGate(error.message);
+      signInLink();
+      return;
+    }
+    $('campaign-status').textContent = error.message;
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+    $('new-promotion').disabled = false;
+    $('promotion-list').inert = false;
+  }
+}
+
+$('new-promotion').addEventListener('click', () => openCampaign(null));
+$('preview-campaign').addEventListener('click', () => {
+  const fields = new FormData(campaignForm);
+  $('preview-subject').textContent = fields.get('subject').trim() || '(No subject)';
+  $('preview-message').textContent = fields.get('message').trim() || 'No message yet.';
+  $('campaign-preview').showModal();
+});
+campaignForm.addEventListener('submit', event => { event.preventDefault(); saveCampaign(activeDraft?.archived ?? false); });
+$('archive-campaign').addEventListener('click', () => { if (activeDraft) saveCampaign(!activeDraft.archived); });
+for (const button of document.querySelectorAll('[data-archive-filter]')) {
+  button.addEventListener('click', () => {
+    archiveFilter = button.dataset.archiveFilter === 'true';
+    promotionPage = 1;
+    for (const filter of document.querySelectorAll('[data-archive-filter]')) filter.setAttribute('aria-pressed', String(filter === button));
+    load();
+  });
+}
+$('promotion-previous').addEventListener('click', () => { promotionPage--; load(); });
+$('promotion-next').addEventListener('click', () => { promotionPage++; load(); });
+
+const compactViewport = window.matchMedia('(max-width: 760px)');
+function syncSidebar() {
+  const expanded = compactViewport.matches ? document.body.classList.contains('menu-open')
+    : !document.body.classList.contains('sidebar-collapsed');
+  $('sidebar-toggle').setAttribute('aria-expanded', String(expanded));
+}
+compactViewport.addEventListener('change', () => { document.body.classList.remove('menu-open'); syncSidebar(); });
+$('sidebar-toggle').addEventListener('click', () => {
+  document.body.classList.toggle(compactViewport.matches ? 'menu-open' : 'sidebar-collapsed');
+  syncSidebar();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && document.body.classList.contains('menu-open')) {
+    document.body.classList.remove('menu-open');
+    syncSidebar();
+    $('sidebar-toggle').focus();
+  }
+});
+$('dashboard').addEventListener('click', () => { document.body.classList.remove('menu-open'); syncSidebar(); });
+$('quick-search').addEventListener('submit', event => {
+  event.preventDefault();
+  search = $('quick-search').querySelector('input').value.trim();
+  $('search').value = search;
+  page = 1;
+  if (location.hash === '#artists') load();
+  else location.hash = 'artists';
+});
+
+function setAdminTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const dark = theme === 'dark';
+  const label = 'Switch to ' + (dark ? 'light' : 'dark') + ' theme';
+  $('admin-theme').setAttribute('aria-label', label);
+  $('admin-theme').title = label;
+  $('admin-theme').querySelector('use').setAttribute('href', '/images/admin-icons.svg#' + (dark ? 'sun' : 'moon'));
+}
+try { setAdminTheme(localStorage.getItem('uniify-admin-theme') === 'dark' ? 'dark' : 'light'); } catch { setAdminTheme('light'); }
+$('admin-theme').addEventListener('click', () => {
+  const theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  setAdminTheme(theme);
+  try { localStorage.setItem('uniify-admin-theme', theme); } catch { /* Theme still applies for this visit. */ }
 });
 boot();
