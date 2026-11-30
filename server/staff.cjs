@@ -66,7 +66,10 @@ async function handleStaff({ action, api, base, body, fetchImpl, key, query, rej
   const search = (query.get('q') || '').trim();
   const view = query.get('view') || 'overview';
   if (![0, 7, 30, 90].includes(days) || !Number.isInteger(page) || page < 1 || page > 40001 ||
-      search.length > 120 || !['overview', 'artists'].includes(view)) reject(400, 'Invalid dashboard filters.');
+      search.length > 120 || !['overview', 'artists', 'activation', 'releases'].includes(view)) reject(400, 'Invalid dashboard filters.');
+  if (view === 'activation' || view === 'releases') {
+    return send(200, await rpc('admin_workspace_report', { report: view, days }));
+  }
   return send(200, await rpc('admin_snapshot', {
     days, page_offset: (page - 1) * 25, search, include_overview: view === 'overview'
   }));

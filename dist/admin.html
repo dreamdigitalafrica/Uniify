@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
   <title>Uniify Admin</title>
   <link rel="icon" href="/images/uniify-favicon.png">
   <link rel="stylesheet" href="/css/admin.css">
@@ -16,6 +17,8 @@
       <nav id="admin-nav" aria-label="Staff navigation" hidden>
         <a href="#overview" aria-current="page">Overview</a>
         <a href="#artists">Artists</a>
+        <a href="#activation">Activation</a>
+        <a href="#releases">Releases</a>
       </nav>
       <button type="button" id="signout" class="text-button" hidden>Sign out</button>
     </div>
@@ -28,21 +31,21 @@
     </section>
     <div id="dashboard" hidden>
       <div class="page-head">
-        <h1 id="page-title" tabindex="-1">Overview</h1>
-        <label class="range">Sign-up period
+        <div><h1 id="page-title" tabindex="-1">Overview</h1><p id="page-description"></p></div>
+        <div class="report-tools"><label class="range">Sign-up period
           <select id="period">
             <option value="7">Last 7 days</option>
             <option value="30" selected>Last 30 days</option>
             <option value="90">Last 90 days</option>
             <option value="0">All time</option>
           </select>
-        </label>
+        </label><button id="refresh-report" class="button secondary" type="button">Refresh</button></div>
       </div>
       <p id="report-status" role="status"></p>
-      <section id="overview" class="overview-grid" aria-label="Overview">
+      <section id="overview" class="overview-grid" aria-label="Overview" hidden>
         <div class="main-column">
           <section class="hero">
-            <div><h2>New artist accounts</h2><strong id="registered"></strong></div>
+            <div><h2>New artist accounts</h2><strong id="registered"></strong><p id="hero-detail"></p></div>
             <a class="button inverse" href="#artists">View artists</a>
           </section>
           <section aria-labelledby="recent-title">
@@ -56,10 +59,10 @@
             <dl class="mini-stats" id="activity"></dl>
           </section>
           <section class="funnel" aria-labelledby="funnel-title">
-            <h2 id="funnel-title">Artist activation</h2>
+            <div class="section-head"><h2 id="funnel-title">Artist activation</h2><a href="#activation">View report</a></div>
             <ol id="funnel-steps"></ol>
             <p id="activation-rate"></p>
-            <p>Activation is a first release or completed roadmap action within seven days of sign-up. Activity is based on recorded workspace actions.</p>
+
           </section>
         </aside>
       </section>
@@ -75,6 +78,36 @@
           </table>
         </div>
         <div class="pagination"><span id="page-count"></span><div><button id="previous" class="button secondary" type="button">Previous</button> <button id="next" class="button secondary" type="button">Next</button></div></div>
+      </section>
+      <section id="activation" class="report-view" aria-label="Activation" hidden>
+        <dl class="report-kpis" id="activation-kpis"></dl>
+        <div class="overview-grid">
+          <section class="report-card">
+            <div class="report-heading"><h2>Sign-up cohorts</h2><p>Latest 12 weeks with registrations, grouped by Monday in UTC.</p></div>
+            <div class="table-box compact-table" tabindex="0" role="region" aria-label="Weekly activation">
+              <table><thead><tr><th scope="col">Week of</th><th scope="col">Joined</th><th scope="col">Eligible</th><th scope="col">Activated</th><th scope="col">Rate</th></tr></thead><tbody id="cohort-rows"></tbody></table>
+            </div>
+          </section>
+          <aside class="report-card funnel report-funnel">
+            <h2>From sign-up to action</h2>
+            <ol id="activation-steps"></ol>
+            <p>An artist activates by creating a release or completing a roadmap action within seven days of signing up.</p>
+            <p>Activation rates use accounts that have had a full seven-day window. Recent activity is included in milestone counts.</p>
+          </aside>
+        </div>
+      </section>
+      <section id="releases" class="report-view" aria-label="Releases" hidden>
+        <dl class="report-kpis" id="release-kpis"></dl>
+        <div class="overview-grid">
+          <section class="report-card funnel report-funnel">
+            <div class="report-heading"><h2>Release pipeline</h2><p>Current status of saved releases.</p></div>
+            <ol id="release-steps"></ol>
+          </section>
+          <aside class="report-card funnel report-funnel">
+            <div class="report-heading"><h2>Release roadmap</h2><p>Open and completed actions linked to releases.</p></div>
+            <ol id="roadmap-steps"></ol>
+          </aside>
+        </div>
       </section>
     </div>
   </main>

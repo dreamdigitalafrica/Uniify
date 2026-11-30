@@ -3,6 +3,13 @@
 const $ = id => document.getElementById(id);
 const number = new Intl.NumberFormat();
 const date = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+const utcDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+const views = {
+  overview: { title: 'Overview', description: 'See who’s joining and how artists are using Uniify.' },
+  artists: { title: 'Artist directory', description: 'Find artists and review their setup and recent activity.' },
+  activation: { title: 'Activation', description: 'Follow artists from sign-up to their first meaningful action.' },
+  releases: { title: 'Releases', description: 'Track release plans and roadmap progress across artist workspaces.' }
+};
 let page = 1;
 let search = '';
 let request;
@@ -37,8 +44,8 @@ function showGate(message) {
   $('admin-nav').hidden = true;
   $('gate').hidden = false;
   $('gate-status').textContent = message;
-  for (const id of ['recent', 'activity', 'funnel-steps', 'artist-rows']) $(id).replaceChildren();
-  for (const id of ['registered', 'activation-rate', 'page-count', 'report-status']) $(id).textContent = '';
+  for (const id of ['recent', 'activity', 'funnel-steps', 'artist-rows', 'activation-kpis', 'activation-steps', 'cohort-rows', 'release-kpis', 'release-steps', 'roadmap-steps']) $(id).replaceChildren();
+  for (const id of ['registered', 'hero-detail', 'activation-rate', 'page-count', 'report-status']) $(id).textContent = '';
   $('search').value = '';
   $('gate-controls').replaceChildren();
 }
@@ -144,15 +151,12 @@ function formatDate(value) {
 
 function overview({ totals, artists }) {
   $('registered').textContent = number.format(totals.registered);
-  $('activity').replaceChildren(...[
+  $('hero-detail').textContent = number.format(totals.onboarded) + ' completed onboarding';
+  renderStats('activity', [
     ['Active in 7 days', totals.active7],
     ['Active in 30 days', totals.active30],
     ['Assessed', totals.assessed]
-  ].map(([label, value]) => {
-    const card = element('div');
-    card.append(element('dt', label), element('dd', number.format(value)));
-    return card;
-  }));
+  ]);
   $('recent').replaceChildren(...artists.slice(0, 6).map(artist => {
     const row = element('li');
     const details = element('div');
@@ -164,23 +168,86 @@ function overview({ totals, artists }) {
   }));
   if (!artists.length) $('recent').append(element('li', 'No registrations in this period.', 'meta'));
 
-  $('funnel-steps').replaceChildren(...[
-    ['Signed up', totals.registered], ['Email verified', totals.verified],
-    ['Onboarding complete', totals.onboarded], ['First action in 7 days', totals.activated]
-  ].map(([name, count]) => {
+  renderMeters('funnel-steps', activationSteps(totals), totals.registered);
+  $('activation-rate').textContent = totals.eligible
+    ? rate(totals.activatedEligible, totals.eligible) + ' activated among artists with a full 7-day window.'
+    : 'Activation rate appears once artists have had a full 7-day window.';
+}
+
+function rate(value, total) {
+  return total ? Math.round(value * 100 / total) + '%' : '—';
+}
+
+function renderStats(id, values) {
+  $(id).replaceChildren(...values.map(([label, value]) => {
+    const card = element('div');
+    card.append(element('dt', label), element('dd', typeof value === 'number' ? number.format(value) : value));
+    return card;
+  }));
+}
+
+function renderMeters(id, values, total) {
+  $(id).replaceChildren(...values.map(([name, count]) => {
     const item = element('li');
-    const label = element('label');
+    const label = element('div', undefined, 'meter-label');
     label.append(element('span', name), element('strong', number.format(count)));
     const progress = element('progress');
     progress.setAttribute('aria-label', name);
-    progress.max = totals.registered || 1;
+    progress.max = total || 1;
     progress.value = count;
     item.append(label, progress);
     return item;
   }));
-  $('activation-rate').textContent = totals.eligible
-    ? (100 * totals.activatedEligible / totals.eligible).toFixed(0) + '% activated among artists with a full 7-day window.'
-    : 'Activation rate appears once artists have had a full 7-day window.';
+}
+
+function activationSteps(totals) {
+  return [
+    ['Signed up', totals.registered], ['Email verified', totals.verified],
+    ['Onboarding complete', totals.onboarded], ['First action in 7 days', totals.activated]
+  ];
+}
+
+function activation(totals) {
+  renderStats('activation-kpis', [
+    ['7-day activation rate', rate(totals.activatedEligible, totals.eligible)],
+    ['Activated in 7 days', totals.activated],
+    ['Completed assessment', totals.assessed],
+    ['Submitted check-in', totals.checkedIn]
+  ]);
+  renderMeters('activation-steps', activationSteps(totals), totals.registered);
+  const rows = totals.weeks.map(cohort => {
+    const row = element('tr');
+    row.append(element('td', utcDate.format(new Date(cohort.week))), element('td', number.format(cohort.registered)),
+      element('td', number.format(cohort.eligible)), element('td', number.format(cohort.activated)),
+      element('td', rate(cohort.activated, cohort.eligible)));
+    return row;
+  });
+  if (!rows.length) {
+    const row = element('tr');
+    const cell = element('td', 'No registrations in this period.');
+    cell.colSpan = 5;
+    row.append(cell);
+    rows.push(row);
+  }
+  $('cohort-rows').replaceChildren(...rows);
+}
+
+function releases({ totals, roadmap }) {
+  renderStats('release-kpis', [
+    ['Saved releases', totals.total], ['Released', totals.released],
+    ['Targets in next 30 days', totals.upcoming], ['Past target date', totals.pastDue]
+  ]);
+  const stages = [
+    ['Planning', totals.planning], ['In production', totals.production], ['Scheduled', totals.scheduled],
+    ['Released', totals.released], ['Archived', totals.archived]
+  ];
+  if (totals.other) stages.push(['Other status', totals.other]);
+  renderMeters('release-steps', stages, totals.total);
+  const tasks = [
+    ['To do', roadmap.todo], ['In progress', roadmap.inProgress],
+    ['Done', roadmap.done], ['Deferred', roadmap.deferred]
+  ];
+  renderMeters('roadmap-steps', tasks, tasks.reduce((sum, [,count]) => sum + count, 0));
 }
 
 function directory({ artists, totalArtists }) {
@@ -216,21 +283,24 @@ async function load() {
   request?.abort();
   const controller = new AbortController();
   request = controller;
-  const isDirectory = location.hash === '#artists';
-  $('page-title').textContent = isDirectory ? 'Artist directory' : 'Overview';
-  $('overview').hidden = true;
-  $('artists').hidden = !isDirectory;
+  const hash = location.hash.slice(1);
+  const view = Object.hasOwn(views, hash) ? hash : 'overview';
+  const isDirectory = view === 'artists';
+  $('page-title').textContent = views[view].title;
+  $('page-description').textContent = views[view].description;
+  for (const id of Object.keys(views)) $(id).hidden = id !== 'artists' || !isDirectory;
   $('artist-rows').replaceChildren();
   $('page-count').textContent = '';
   $('previous').disabled = $('next').disabled = true;
   for (const link of $('admin-nav').querySelectorAll('a')) {
-    if (link.hash === (isDirectory ? '#artists' : '#overview')) link.setAttribute('aria-current', 'page');
+    if (link.hash === '#' + view) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   $('report-status').textContent = 'Loading report…';
+  $('refresh-report').disabled = true;
   try {
     const params = new URLSearchParams({ days: $('period').value, page: isDirectory ? page : 1,
-      q: isDirectory ? search : '', view: isDirectory ? 'artists' : 'overview' });
+      q: isDirectory ? search : '', view });
     const result = await api('staff-dashboard', { params, signal: controller.signal });
     if (controller.signal.aborted) return;
     if (isDirectory) {
@@ -238,10 +308,10 @@ async function load() {
       if (page > lastPage) { page = lastPage; return load(); }
       directory(result);
     } else {
-      overview(result);
-      $('overview').hidden = false;
+      ({ overview, activation, releases })[view](result);
+      $(view).hidden = false;
     }
-    $('report-status').textContent = isDirectory ? '' : 'Counts reflect the selected sign-up period and available workspace history.';
+    $('report-status').textContent = isDirectory ? '' : 'Based on artists who joined during the selected period.';
   } catch (error) {
     if (controller.signal.aborted) return;
     if (error.status === 401 || error.status === 403) {
@@ -250,10 +320,20 @@ async function load() {
       return;
     }
     $('report-status').textContent = error.message;
+  } finally {
+    if (!controller.signal.aborted) $('refresh-report').disabled = false;
   }
 }
 
-window.addEventListener('hashchange', () => { page = 1; load(); });
+window.addEventListener('hashchange', () => {
+  page = 1;
+  if (staffReady) {
+    load();
+    $('page-title').focus({preventScroll:true});
+    window.scrollTo(0, 0);
+  }
+});
+$('refresh-report').addEventListener('click', load);
 $('period').addEventListener('change', () => { page = 1; load(); });
 $('search-form').addEventListener('submit', event => {
   event.preventDefault();

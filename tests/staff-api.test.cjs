@@ -67,3 +67,17 @@ test('staff authenticator verification rotates HttpOnly cookies without returnin
   assert.deepEqual(response.result,{ok:true});
   assert.ok(response.headers['Set-Cookie'].every(value=>value.includes('HttpOnly; Secure; SameSite=Lax')));
 });
+
+test('activation and release tabs request the aggregate report and enforce MFA', async () => {
+  for (const view of ['activation', 'releases']) {
+    const denied = await call('staff-dashboard?view=' + view, [[200,account],[200,{staff:true,mfa:false}]]);
+    assert.equal(denied.status,403);
+    assert.equal(denied.calls.length,2);
+    const allowed = await call('staff-dashboard?view=' + view + '&days=7', [
+      [200,account],[200,{staff:true,mfa:true}],[200,{}]
+    ]);
+    assert.equal(allowed.status,200);
+    assert.match(allowed.calls[2].url,/\/rpc\/admin_workspace_report$/);
+    assert.deepEqual(JSON.parse(allowed.calls[2].options.body),{report:view,days:7});
+  }
+});
