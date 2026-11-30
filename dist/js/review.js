@@ -6,6 +6,13 @@
   const retry = document.getElementById('landing-review-retry');
   const message = form.elements.namedItem('message');
   const button = form.querySelector('[type=submit]');
+  const rating = form.elements.namedItem('rating');
+  const ratingValue = document.getElementById('landing-review-rating');
+
+  function showRating() {
+    ratingValue.textContent = rating.value ? rating.value + ' out of 5' : '';
+  }
+  form.addEventListener('change', showRating);
 
   async function request(data) {
     const response = await fetch('/api/auth/review', {
@@ -30,7 +37,8 @@
     try {
       const review = await request();
       if (review) {
-        form.elements.namedItem('rating').value = String(review.rating);
+        rating.value = String(review.rating);
+        showRating();
         message.value = review.message;
         button.textContent = 'Update review';
       }
@@ -56,9 +64,11 @@
       return;
     }
     button.disabled = true;
+    delete status.dataset.state;
     status.textContent = 'Saving your review…';
     try {
-      await request({ rating: Number(form.elements.namedItem('rating').value), message: text });
+      await request({ rating: Number(rating.value), message: text });
+      status.dataset.state = 'saved';
       status.textContent = 'Thanks for sharing your review with the Uniify team.';
       button.textContent = 'Update review';
     } catch (error) {
