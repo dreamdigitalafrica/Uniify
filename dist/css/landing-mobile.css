@@ -1,0 +1,179 @@
+/* Mobile layout for the public homepage. */
+.uniify-landing { --mobile-gutter: clamp(14px, 4.5vw, 26px); }
+.uniify-landing #smooth-content section:not(.banner-section) { padding-block: 26px; }
+.uniify-landing #smooth-content :is(section, footer) .container {
+  padding-inline: var(--mobile-gutter);
+}
+.uniify-landing #smooth-content .sec-title { margin-bottom: 17px; }
+.uniify-landing #smooth-content .sec-title .title {
+  margin-block: 0;
+  font-size: clamp(27px, 7.8vw, 38px);
+  line-height: 1.09;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+.uniify-landing #smooth-content .sec-title .sub-title { margin-bottom: 8px; }
+.uniify-landing #smooth-content :is(.text, .form-note) { line-height: 1.45; }
+.uniify-landing #smooth-content .g-24 { --bs-gutter-y: 12px; }
+
+.uniify-landing #home { padding: 68px 0 16px; }
+.uniify-landing #home .content-box { padding: clamp(62px, 21vw, 118px) var(--mobile-gutter) 18px; }
+.uniify-landing #home .title {
+  font-size: clamp(28px, 8.6vw, 58px);
+  line-height: 1.02;
+  margin-bottom: 18px;
+}
+.uniify-landing #home .bottom-box { margin-top: 0; padding: 4px var(--mobile-gutter) 8px; }
+.uniify-landing #home .clients-logo-box { display: block; }
+.uniify-landing #home .client-title { margin: 0 0 7px; font-size: 13px; line-height: 1.3; }
+.uniify-landing #home .clients-logo-box .logo-box { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 13px; }
+.uniify-landing #home .audience-label { font-size: 14px; letter-spacing: 0; }
+.uniify-landing #home .hero-video { object-position: 57% 43%; }
+
+.uniify-landing #about .sec-title .text,
+.uniify-landing #priorities .button-box { margin-top: 12px; }
+.uniify-landing #about .sec-title .text { margin-bottom: 12px; }
+.uniify-landing #about .arrow-shape { display: none; }
+.uniify-landing #about .image { aspect-ratio: 16 / 10; min-height: 0; border-radius: 14px; }
+.uniify-landing #about .image img { object-position: center 47%; }
+.uniify-landing #about .experience {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 14px;
+  min-height: 0;
+  border-radius: 14px;
+  margin-top: 12px;
+  padding: 15px;
+}
+.uniify-landing #about .experience :is(.title, .text, .counter, .count-box) { margin: 0; }
+.uniify-landing #about .experience .title { font-size: 18px; }
+.uniify-landing #about .experience .count-text { font-size: 28px; line-height: 1; }
+
+.uniify-landing #features .service-block .inner-block { padding: 15px 16px; border-radius: 14px; }
+.uniify-landing #features .service-block :is(.title, .text) { margin-bottom: 0; }
+.uniify-landing #features .service-block .icon { margin-bottom: 7px; }
+.uniify-landing #features .service-block .icon img { width: 32px; height: 32px; object-fit: contain; }
+.uniify-landing #features .service-block .title { font-size: 19px; margin-bottom: 4px; }
+.uniify-landing #features .service-button-one { display: none; }
+.uniify-landing #features .service-contect-box { padding: 12px 0 0; min-height: 0; }
+.uniify-landing #features .service-contect-box .text { display: none; }
+
+.uniify-landing #priorities .project-block .image { height: auto; aspect-ratio: 16 / 10; border-radius: 14px; }
+.uniify-landing #priorities .image img { height: 100%; width: 100%; object-fit: cover; }
+.uniify-landing #priorities .project-block .content { padding: 10px 14px; }
+.uniify-landing #priorities .project-block .content .title { font-size: 18px; line-height: 1.15; }
+.uniify-landing #priorities .button-box .text2 { display: none; }
+
+.uniify-landing #how-it-works .inner-block {
+  display: grid;
+  grid-template-columns: clamp(84px, 26vw, 144px) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 13px;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.uniify-landing #how-it-works .inner-block > :is(.image-box, .image) {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: auto;
+  min-height: 92px;
+  margin: 0;
+  mask: none;
+  transform: none;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.uniify-landing #how-it-works .inner-block > .image-box .image,
+.uniify-landing #how-it-works .inner-block img:not(.icon img) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  transform: none;
+  object-fit: cover;
+}
+.uniify-landing #how-it-works .icon { display: none; }
+.uniify-landing #how-it-works :is(.content, .step-copy) { position: relative; inset: auto; align-self: center; padding: 0; }
+.uniify-landing #how-it-works :is(.content, .step-copy) .title { margin: 0 0 5px; font-size: 18px; line-height: 1.13; }
+.uniify-landing #how-it-works :is(.content, .step-copy) :is(a, .text) { color: var(--ink); }
+.uniify-landing #how-it-works :is(.content, .step-copy) .text { margin: 0; font-size: 14px; }
+
+.uniify-landing .video-section .outer-box { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 0; }
+.uniify-landing .video-section .video-box { grid-area: 1 / 1 / 2 / -1; width: 100%; min-width: 0; }
+.uniify-landing .video-section .video-img { height: auto; width: 100%; aspect-ratio: 16 / 8; border-radius: 14px; }
+.uniify-landing .video-section .video-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 60%; }
+.uniify-landing .video-section .video-text { font-size: clamp(20px, 6vw, 31px); line-height: 1.1; }
+.uniify-landing .video-section .video-text:last-child { text-align: right; }
+
+.uniify-landing #smooth-content #faq { padding: 22px 0 26px !important; }
+.uniify-landing #faq .accordion-box .block { padding: 7px 13px; margin-bottom: 7px; }
+.uniify-landing #faq .accordion-box .block .acc-btn { min-height: 48px; line-height: 1.22; }
+.uniify-landing #faq .accordion-box .acc-content .content .text { font-size: 15px; line-height: 1.47; }
+
+.uniify-landing #stages .inner-container { margin: 0; padding: 20px 0; }
+.uniify-landing #stages .testimonial-info { display: none; }
+.uniify-landing #stages .testimonial-block .inner-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px;
+  gap: 12px;
+  padding: 15px;
+  background: var(--surface);
+  border-color: var(--line);
+}
+.uniify-landing #stages .testimonial-block .inner-block .image { min-width: 0; width: 62px; height: 62px; }
+.uniify-landing #stages .testimonial-box :is(.text, .name) { color: var(--ink); }
+.uniify-landing #stages .testimonial-box .text { margin-bottom: 12px; }
+.uniify-landing #stages .testimonial-box .author-info .thumb { width: 32px; min-width: 32px; height: 32px; }
+.uniify-landing #stages .swiper-arry { position: static; justify-content: flex-end; margin-top: 5px; }
+
+.uniify-landing #start .inner-container { margin: 0; padding: 20px var(--mobile-gutter); }
+.uniify-landing #start .content-column .inner-column { min-height: 0; margin: 0 0 12px; padding: 0; }
+.uniify-landing #start .content-column :is(.shape2, .shape3, .shape4, .circle-container) { display: none; }
+.uniify-landing #start .content-column .sec-title { padding: 0; margin: 0; }
+.uniify-landing #start .contact-column form { padding: 15px; border-radius: 14px; }
+.uniify-landing #start .contact-column form :is(input, textarea) {
+  margin: 0 0 10px;
+  padding: 9px 0;
+  font-size: 16px;
+  min-height: 44px;
+}
+.uniify-landing #start .contact-column form textarea { height: 74px; }
+.uniify-landing #start .contact-column form .theme-btn-one { margin-top: 4px; }
+.uniify-landing #start .form-note { margin: 9px 0 0; }
+
+.uniify-landing #leave-review .landing-review-intro { min-height: 158px; }
+.uniify-landing #leave-review .landing-review-controls { padding-block: 17px; }
+
+.uniify-landing .footer-section { margin-inline: var(--mobile-gutter); border-radius: 20px; }
+.uniify-landing .footer-section .container { padding-inline: 8px; }
+.uniify-landing .footer-top-wrapper { padding-top: 22px; gap: 12px; margin-bottom: 20px; }
+.uniify-landing .footer-top-wrapper .uniify-brand { font-size: 34px; }
+.uniify-landing .footer-top-wrapper .lets-talk-content .title { font-size: 28px; line-height: 1.08; letter-spacing: -.025em; }
+.uniify-landing .footer-widget-wrapper { padding-bottom: 18px; }
+.uniify-landing .footer-widget-wrapper .widget-title { margin-bottom: 9px !important; }
+.uniify-landing .footer-widget-wrapper .user-links li { margin-bottom: 5px; }
+.uniify-landing .footer-contact-items :is(p, .call-title, .get-title) { margin-bottom: 8px; }
+
+.uniify-landing :is(#features, #priorities, #how-it-works) .row.g-24 { row-gap: 12px; }
+.uniify-landing :is(#features, #priorities, #how-it-works) .row.g-24 > div { margin-top: 0; }
+
+.uniify-landing #about .sec-title .theme-btn-one { margin-top: 0; }
+.uniify-landing #priorities .sec-title .title > span { display: inline; }
+.uniify-landing #how-it-works .inner-block > .image-box { padding: 0; }
+.uniify-landing #how-it-works .inner-block > .image-box .image { mask: none; }
+.uniify-landing #stages .testimonial-box .text { font-size: 16px; line-height: 1.45; }
+.uniify-landing #stages .swiper-arry :is(.arry-prev, .arry-next) {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
