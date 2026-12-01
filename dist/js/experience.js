@@ -31,3 +31,12 @@ menuButtons.forEach(button=>button.addEventListener('click',()=>{menuReturnFocus
 function closeMobileMenu(){document.body.classList.remove('mobile-menu-visible');syncMenu();menuReturnFocus?.focus();}
 mobileNav.querySelector('.close-btn').addEventListener('click',closeMobileMenu);
 document.addEventListener('keydown',event=>{if(!document.body.classList.contains('mobile-menu-visible'))return;if(event.key==='Escape'){event.preventDefault();closeMobileMenu();}if(event.key==='Tab'){const items=[...mobileNav.querySelectorAll('a[href],button')].filter(el=>el.getClientRects().length);const first=items[0],last=items.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}}});
+
+const footerBottom = document.querySelector('.footer-bottom');
+const backToTop = document.querySelector('.back-to-top-wrapper');
+if (footerBottom && backToTop && 'IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(([entry]) => {
+    backToTop.classList.toggle('footer-links-visible', entry.isIntersecting);
+  });
+  observer.observe(footerBottom);
+}

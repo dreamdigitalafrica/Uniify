@@ -101,3 +101,60 @@ html[data-appearance=light] .uniify-landing .sec-title .sub-title{color:#6335a4;
 /* A quiet, legible brand seal with upright type and the actual Uniify mark. */
 .uniify-landing #start .uniify-direction-badge{display:block;width:200px;height:200px;max-width:100%;object-fit:contain}
 .uniify-landing #how-it-works .service-block-seven .icon img{filter:none}
+
+/* The landing footer uses dark artwork in both appearance modes. */
+.uniify-landing .footer-section .footer-bottom {
+  gap: 12px 28px;
+  padding-block: 18px;
+  border-top: 1px solid rgba(255, 255, 255, .2);
+}
+.uniify-landing .footer-section .footer-bottom p {
+  color: #ddd5e7;
+  margin: 0;
+}
+.uniify-landing .footer-section .footer-menu {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 clamp(12px, 2vw, 28px);
+  margin: 0;
+  padding: 0;
+}
+.uniify-landing .footer-section .footer-menu :is(a, .motion-control) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #f4effa;
+  font-size: 14px;
+}
+.uniify-landing .footer-section .footer-menu :is(a, .motion-control):hover {
+  color: #d8bcff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.uniify-landing .footer-section .footer-menu :is(a, .motion-control):focus-visible {
+  outline: 2px solid #d8bcff;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+@media (max-width: 575px) {
+  .uniify-landing .footer-section .footer-bottom {
+    flex-direction: column;
+    gap: 6px;
+    padding-inline: 4px;
+  }
+  .uniify-landing .footer-section .footer-menu {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    column-gap: 20px;
+  }
+  .uniify-landing .footer-section .footer-menu li:last-child:has(.motion-control) {
+    grid-column: 1 / -1;
+  }
+}
+
+.uniify-landing .back-to-top-wrapper.footer-links-visible:not(:focus-within) {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
