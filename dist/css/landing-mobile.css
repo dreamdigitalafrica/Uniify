@@ -16,14 +16,13 @@
 .uniify-landing #smooth-content :is(.text, .form-note) { line-height: 1.45; }
 .uniify-landing #smooth-content .g-24 { --bs-gutter-y: 12px; }
 
-.uniify-landing #home { padding: 68px 0 16px; }
-.uniify-landing #home .content-box { padding: clamp(62px, 21vw, 118px) var(--mobile-gutter) 18px; }
+.uniify-landing #home { padding: 60px 0 25px; }
 .uniify-landing #home .title {
   font-size: clamp(28px, 8.6vw, 58px);
   line-height: 1.02;
-  margin-bottom: 18px;
+  margin-bottom: 13px;
 }
-.uniify-landing #home .bottom-box { margin-top: 0; padding: 4px var(--mobile-gutter) 8px; }
+.uniify-landing #home .bottom-box { margin-top: 0; padding: 0 var(--mobile-gutter); }
 .uniify-landing #home .clients-logo-box { display: block; }
 .uniify-landing #home .client-title { margin: 0 0 7px; font-size: 13px; line-height: 1.3; }
 .uniify-landing #home .clients-logo-box .logo-box { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 4px 13px; }
@@ -138,7 +137,7 @@
 
 .uniify-landing #start .inner-container { margin: 0; padding: 20px var(--mobile-gutter); }
 .uniify-landing #start .content-column .inner-column { min-height: 0; margin: 0 0 12px; padding: 0; }
-.uniify-landing #start .content-column :is(.shape2, .shape3, .shape4, .circle-container) { display: none; }
+.uniify-landing #start .content-column :is(.shape2, .shape3, .shape4) { display: none; }
 .uniify-landing #start .content-column .sec-title { padding: 0; margin: 0; }
 .uniify-landing #start .contact-column form { padding: 15px; border-radius: 14px; }
 .uniify-landing #start .contact-column form :is(input, textarea) {
@@ -155,10 +154,8 @@
 .uniify-landing #leave-review .landing-review-controls { padding-block: 17px; }
 
 .uniify-landing .footer-section { margin-inline: var(--mobile-gutter); border-radius: 20px; }
-.uniify-landing .footer-section .container { padding-inline: 8px; }
 .uniify-landing .footer-top-wrapper { padding-top: 22px; gap: 12px; margin-bottom: 20px; }
 .uniify-landing .footer-top-wrapper .uniify-brand { font-size: 34px; }
-.uniify-landing .footer-top-wrapper .lets-talk-content .title { font-size: 28px; line-height: 1.08; letter-spacing: -.025em; }
 .uniify-landing .footer-widget-wrapper { padding-bottom: 18px; }
 .uniify-landing .footer-widget-wrapper .widget-title { margin-bottom: 9px !important; }
 .uniify-landing .footer-widget-wrapper .user-links li { margin-bottom: 5px; }
@@ -177,3 +174,67 @@
   background: var(--surface);
   border: 1px solid var(--line);
 }
+
+/* Editorial hero and inset footer for the mobile landing page. */
+.uniify-landing .main-header > .outer-box,
+.uniify-landing .main-header .sticky-header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.uniify-landing .main-header :is(.main-box, .sticky-header .inner-container) {
+  padding-inline: var(--mobile-gutter);
+}
+.uniify-landing .main-header :is(.uniify-brand, .mobile-nav-toggler) { color: var(--ink); }
+.uniify-landing .main-header .mobile-nav-toggler {
+  min-width: 44px;
+  min-height: 44px;
+  margin-inline-end: -8px;
+}
+.uniify-landing #home .content-box .inner-box { padding-inline: 0; }
+.uniify-landing #home .mobile-hero-lead {
+  display: block;
+  max-width: 26ch;
+  margin: 0 0 18px;
+  color: #f1eaf9;
+  font-size: clamp(15px, 4.2vw, 19px);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.uniify-landing #home .banner-overlay {
+  background: linear-gradient(90deg, #120b1de8, #120b1d48 85%),
+              linear-gradient(0deg, #0c0913df, transparent 65%);
+}
+.uniify-landing #home .clients-logo-box { border-top: 1px solid #e9dfff50; padding-top: 12px; }
+.uniify-landing #home .client-title { color: #e5d9f7; }
+.uniify-landing #home .audience-label { color: #fff; }
+.uniify-landing #start .content-column .inner-column {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+}
+.uniify-landing #start .content-column .circle-container {
+  display: block;
+  position: static;
+  width: auto;
+  height: auto;
+  margin: 0;
+  transform: none;
+}
+.uniify-landing #start .uniify-direction-badge { width: clamp(45px, 15vw, 70px); height: auto; }
+.uniify-landing #start .content-column .sec-title .title { text-wrap: balance; }
+.uniify-landing #smooth-content .footer-section .container { padding-inline: clamp(15px, 5vw, 34px); }
+.uniify-landing .footer-top-wrapper { display: grid; gap: 12px; }
+.uniify-landing .footer-top-wrapper .lets-talk-content .title {
+  font-size: clamp(33px, 9.8vw, 52px);
+  line-height: .99;
+}
+.uniify-landing .footer-top-wrapper .lets-talk-content .title span { display: block; color: #c4a2ff; }
+.uniify-landing .footer-widget-wrapper .footer-list-area {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+.uniify-landing .footer-widget-wrapper .footer-list-area .footer-widget-items { margin: 0; width: auto; }
+.uniify-landing .footer-widget-wrapper .user-links li a { color: #d7ccdf; font-size: 14px; }
+.uniify-landing .footer-widget-wrapper .widget-title .h4 { font-size: 18px; }
