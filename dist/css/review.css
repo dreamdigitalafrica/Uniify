@@ -164,7 +164,7 @@
   outline: 2px solid var(--review-violet);
   outline-offset: 3px;
 }
-#leave-review :is(#landing-review-status, .landing-review-note) {
+#leave-review #landing-review-status {
   margin: 0;
   color: var(--review-muted);
   font-size: 13px;
@@ -172,15 +172,6 @@
 }
 #landing-review-status:empty { display: none; }
 #leave-review #landing-review-status[data-state="saved"] { color: var(--review-success); }
-.landing-review-note { display: flex; gap: 6px; align-items: center; }
-.landing-review-note svg {
-  width: 15px;
-  height: 15px;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-}
 @media (max-width: 690px) {
   .landing-review-panel { grid-template-columns: minmax(0, 1fr); border-radius: 19px; }
   .landing-review-intro { min-height: 195px; }
@@ -190,3 +181,62 @@
   .review-ratings span { width: 44px; height: 44px; }
   .landing-review-controls { padding-inline: 17px; }
 }
+#landing-review-form .review-consent {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--review-muted);
+  margin: 0 0 14px;
+  cursor: pointer;
+}
+#landing-review-form .review-consent input {
+  appearance: auto;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin: 1px 0 0;
+  accent-color: var(--review-button);
+}
+.artist-reviews[hidden] { display: none !important; }
+.artist-reviews {
+  padding: 0 clamp(15px, 5vw, 50px) clamp(42px, 7vw, 88px);
+  scroll-margin-top: 92px;
+}
+.artist-reviews-wrap { max-width: 1060px; margin: auto; }
+#artist-reviews-title {
+  margin-bottom: 21px;
+  font-size: clamp(29px, 4vw, 43px);
+  letter-spacing: -.04em;
+  line-height: 1.1;
+}
+.artist-reviews-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.artist-review-card {
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: clamp(18px, 3vw, 29px);
+}
+.artist-review-stars { color: #be9ef3; font-size: 18px; letter-spacing: .12em; }
+[data-appearance="light"] .artist-review-stars { color: #6533ae; }
+.artist-review-card blockquote {
+  margin: 10px 0 16px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.artist-review-card figcaption { color: var(--muted); font-size: 13px; }

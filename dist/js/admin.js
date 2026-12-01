@@ -663,9 +663,9 @@ $('admin-theme').addEventListener('click', () => {
 let reviewPage = 1;
 let reviewSaving = false;
 
-function renderReviews({ reviews, total, pending, average, matching }) {
+function renderReviews({ reviews, total, pending, published, average, matching }) {
   renderStats('reviews-kpis', [
-    ['Total reviews', total], ['New reviews', pending], ['Average rating', average === null ? '—' : average + ' / 5']
+    ['Total reviews', total], ['New reviews', pending], ['Published', published], ['Average rating', average === null ? '—' : average + ' / 5']
   ]);
   const cards = reviews.map(review => {
     const card = element('article', undefined, 'review-entry');
@@ -673,10 +673,21 @@ function renderReviews({ reviews, total, pending, average, matching }) {
     const identity = element('div');
     identity.append(artistLink({ id: review.id, artist: review.artist }),
       element('p', formatDate(review.submittedAt) + ' · ' + review.rating + ' / 5 stars', 'meta'));
-    const button = element('button', review.reviewed ? 'Reopen' : 'Mark reviewed', 'button secondary');
-    button.type = 'button';
-    button.addEventListener('click', () => updateReview(review));
-    head.append(identity, button);
+    identity.append(element('p', review.published ? 'Published' : review.allowPublication ? 'Publication allowed' : 'Private feedback', 'meta'));
+    const actions = element('div', undefined, 'review-entry-actions');
+    if (review.allowPublication || review.published) {
+      const publish = element('button', review.published ? 'Unpublish' : 'Accept and publish', 'button');
+      publish.type = 'button';
+      publish.addEventListener('click', () => updateReview(review, true));
+      actions.append(publish);
+    }
+    if (!review.published) {
+      const button = element('button', review.reviewed ? 'Reopen' : 'Mark reviewed', 'button secondary');
+      button.type = 'button';
+      button.addEventListener('click', () => updateReview(review, false));
+      actions.append(button);
+    }
+    head.append(identity, actions);
     card.append(head, element('p', review.message, 'review-message'));
     return card;
   });
@@ -686,17 +697,20 @@ function renderReviews({ reviews, total, pending, average, matching }) {
   $('reviews-next').disabled = reviewPage * 15 >= matching;
 }
 
-async function updateReview(review) {
+async function updateReview(review, publication) {
   if (reviewSaving) return;
   reviewSaving = true;
   $('reviews-list').inert = true;
   $('review-admin-status').textContent = 'Updating review…';
   try {
-    await api('staff-update-review', { data: {
-      id: review.id, submittedAt: review.submittedAt, reviewed: !review.reviewed
+    await api(publication ? 'staff-publish-review' : 'staff-update-review', { data: {
+      id: review.id, submittedAt: review.submittedAt,
+      ...(publication ? { published: !review.published } : { reviewed: !review.reviewed })
     } });
     if (!staffReady || location.hash !== '#reviews') return;
-    $('review-admin-status').textContent = review.reviewed ? 'Review reopened.' : 'Marked as reviewed.';
+    $('review-admin-status').textContent = publication
+      ? review.published ? 'Review removed from the homepage.' : 'Review published on the homepage.'
+      : review.reviewed ? 'Review reopened.' : 'Marked as reviewed.';
     await load();
   } catch (error) {
     if (!staffReady) return;

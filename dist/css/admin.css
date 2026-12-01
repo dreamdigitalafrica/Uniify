@@ -221,13 +221,14 @@ tbody tr:last-child td { border-bottom: 0; }
   background: linear-gradient(0deg, var(--meter), #a889e9);
 }
 .trend time { font-size: 11px; color: var(--muted); }
-#reviews-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .reviews-list { display: grid; gap: 10px; }
 .review-entry { border: 1px solid var(--line); border-radius: 8px; padding: 13px; }
 .review-entry-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
 .review-entry-head > div { min-width: 0; overflow-wrap: anywhere; }
 .review-message { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 10px; }
 #review-admin-status:not(:empty) { padding-bottom: 10px; }
-@media (max-width: 450px) {
+#reviews-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.review-entry-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 650px) {
   #reviews-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

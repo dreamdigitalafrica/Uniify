@@ -19,7 +19,7 @@ async function handleStaff({ action, api, base, body, fetchImpl, key, query, rej
     if (response.status === 403) reject(403, 'Staff access is required.');
     if (response.status === 404 && name === 'admin_artist_record') reject(404, 'Artist record not found.');
     if (response.status === 409 && name === 'admin_save_promotion') reject(409, 'This draft was updated elsewhere. Reload campaigns and reopen the draft.');
-    if (response.status === 409 && name === 'admin_set_review_state') reject(409, 'This review changed. Refresh and try again.');
+    if (response.status === 409 && ['admin_set_review_state', 'admin_publish_review'].includes(name)) reject(409, 'This review changed. Refresh and try again.');
     if (!response.ok) reject(503, 'The staff service is temporarily unavailable.');
     return response.json();
   }
@@ -67,19 +67,21 @@ async function handleStaff({ action, api, base, body, fetchImpl, key, query, rej
   if (action === 'staff-reviews') {
     const filter = query.get('filter') ?? 'new';
     const page = Number(query.get('page') ?? 1);
-    if (!['all', 'new', 'reviewed'].includes(filter) || !Number.isInteger(page) || page < 1 || page > 66667) {
+    if (!['all', 'new', 'reviewed', 'published'].includes(filter) || !Number.isInteger(page) || page < 1 || page > 66667) {
       reject(400, 'Invalid reviews filter.');
     }
     return send(200, await rpc('admin_reviews', { review_filter: filter, page_offset: (page - 1) * 15 }));
   }
-  if (action === 'staff-update-review') {
-    const { id, submittedAt, reviewed } = body;
-    if (typeof id !== 'string' || !uuid.test(id) || typeof reviewed !== 'boolean' ||
+  if (action === 'staff-update-review' || action === 'staff-publish-review') {
+    const publication = action === 'staff-publish-review';
+    const { id, submittedAt, reviewed, published } = body;
+    if (typeof id !== 'string' || !uuid.test(id) || typeof (publication ? published : reviewed) !== 'boolean' ||
         typeof submittedAt !== 'string' || submittedAt.length > 40 || Number.isNaN(Date.parse(submittedAt))) {
       reject(400, 'Invalid review update.');
     }
-    return send(200, await rpc('admin_set_review_state', {
-      artist_id: id, expected_submission: submittedAt, mark_reviewed: reviewed
+    return send(200, await rpc(publication ? 'admin_publish_review' : 'admin_set_review_state', {
+      artist_id: id, expected_submission: submittedAt,
+      ...(publication ? { make_public: published } : { mark_reviewed: reviewed })
     }));
   }
   if (action === 'staff-artist') {

@@ -146,3 +146,23 @@ test('review inbox and moderation require staff MFA and preserve conflicts', asy
   assert.equal(conflict.status,409);
   assert.deepEqual(JSON.parse(conflict.calls[2].options.body),{artist_id:factor,expected_submission:timestamp,mark_reviewed:true});
 });
+
+test('public reviews are available without a session and use the public review projection', async () => {
+  const reviews = [{rating:5,message:'The roadmap helped.'}];
+  const response = await call('published-reviews', [[200,reviews]], {cookie:''});
+  assert.equal(response.status,200);
+  assert.deepEqual(response.result,{reviews});
+  assert.equal(response.calls.length,1);
+  assert.match(response.calls[0].url,/\/rpc\/published_artist_reviews$/);
+  assert.equal(response.calls[0].options.headers.Authorization,undefined);
+});
+
+test('publishing a review requires staff MFA and sends the submitted version', async () => {
+  const body = {id:factor, submittedAt:'2026-11-30T18:43:00.001234+00:00', published:true};
+  const denied = await call('staff-publish-review', [[200,account],[200,{staff:true,mfa:false}]], {method:'POST',body});
+  assert.equal(denied.status,403);
+  const saved = await call('staff-publish-review', [[200,account],[200,{staff:true,mfa:true}],[200,{ok:true}]], {method:'POST',body});
+  assert.equal(saved.status,200);
+  assert.match(saved.calls[2].url,/\/rpc\/admin_publish_review$/);
+  assert.deepEqual(JSON.parse(saved.calls[2].options.body),{artist_id:factor,expected_submission:body.submittedAt,make_public:true});
+});

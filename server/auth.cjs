@@ -1,7 +1,7 @@
 'use strict';
 const {randomBytes,createHash}=require('node:crypto');
 const {handleStaff}=require('./staff.cjs');
-const staffActions=new Set(['staff-access','staff-dashboard','staff-enroll','staff-verify','staff-artist','staff-promotions','staff-save-promotion','staff-reviews','staff-update-review']);
+const staffActions=new Set(['staff-access','staff-dashboard','staff-enroll','staff-verify','staff-artist','staff-promotions','staff-save-promotion','staff-reviews','staff-update-review','staff-publish-review']);
 // Supabase owns identities, password hashing, email codes and refresh-token rotation.
 const URL_DEFAULT='https://stnetlqzgmuaqormvnvg.supabase.co';
 const ORIGIN_DEFAULT='https://www.uniifyforartists.com';
@@ -28,7 +28,7 @@ function createHandler({fetchImpl=fetch,env=process.env}={}){
   const send=(status,data)=>res.status(status).json(data);
   try{
    const action=req.query?.action||new URL(req.url,'https://local').pathname.split('/').pop();
-   const read=action==='staff-access'||action==='staff-dashboard'||action==='staff-artist'||action==='staff-promotions'||action==='staff-reviews'||(action==='review'&&req.method==='GET')||action==='providers'||action==='session'||(action==='workspace'&&req.method==='GET');
+   const read=action==='published-reviews'||action==='staff-access'||action==='staff-dashboard'||action==='staff-artist'||action==='staff-promotions'||action==='staff-reviews'||(action==='review'&&req.method==='GET')||action==='providers'||action==='session'||(action==='workspace'&&req.method==='GET');
    if(req.method!==(action==='workspace'&&!read?'PUT':read?'GET':'POST')){res.setHeader('Allow',action==='workspace'?'GET, PUT':action==='review'?'GET, POST':read?'GET':'POST');return send(405,{error:'Method not allowed.'});}
    const origin=env.VERCEL_ENV==='preview'&&env.VERCEL_URL?'https://'+env.VERCEL_URL:env.APP_ORIGIN||ORIGIN_DEFAULT;
    if(!read){
@@ -102,23 +102,29 @@ function createHandler({fetchImpl=fetch,env=process.env}={}){
     if(renewed.user?.id!==user.id)reject(403,'Invalid session.');
     setSession(res,renewed);return send(200,publicUser(user));
    }
-   if(action==='review'){
-    const {token}=await session();
+   if(action==='published-reviews'||action==='review'){
+    const isPublic=action==='published-reviews';
+    const token=isPublic?null:(await session()).token;
     const rating=read?null:body.rating;
     const message=read?null:typeof body.message==='string'?body.message.trim():'';
     if(!read&&(!Number.isInteger(rating)||rating<1||rating>5||message.length<10||message.length>1500)){
      reject(400,'Choose a rating and write a review of 10–1,500 characters.');
     }
+    if(!read&&body.allowPublication!==undefined&&typeof body.allowPublication!=='boolean') reject(400,'Invalid publication preference.');
+    const rpc=isPublic?'published_artist_reviews':read||body.allowPublication===undefined?'artist_review':'save_artist_review';
+    const params=isPublic?{}:{review_rating:rating,review_message:message,
+      ...(rpc==='save_artist_review'&&{allow_publication:body.allowPublication})};
     let response;
     try{
-     response=await fetchImpl(base+'/rest/v1/rpc/artist_review',{
-      method:'POST',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},
-      body:JSON.stringify({review_rating:rating,review_message:message}),signal:AbortSignal.timeout(12000)
+     response=await fetchImpl(base+'/rest/v1/rpc/'+rpc,{
+      method:'POST',headers:{apikey:key,...(token&&{Authorization:'Bearer '+token}),'Content-Type':'application/json'},
+      body:JSON.stringify(params),signal:AbortSignal.timeout(12000)
      });
     }catch{reject(503,'Reviews are temporarily unavailable. Please try again.');}
-    if(response.status===401||response.status===403)reject(response.status,'Sign in with a verified Uniify account.');
+    if(!isPublic&&(response.status===401||response.status===403))reject(response.status,'Sign in with a verified Uniify account.');
     if(!response.ok)reject(503,'Reviews are temporarily unavailable. Please try again.');
-    return send(200,{review:await response.json()});
+    const data=await response.json();
+    return send(200,isPublic?{reviews:data}:{review:data});
    }
    if(action==='workspace'){
     const {token,user}=await session();
