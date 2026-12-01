@@ -8,7 +8,6 @@
   --review-button: #713bcc;
   --review-button-hover: #5e2dad;
   --review-star: #9c8aaf;
-  --review-success: #a8e5c7;
   padding: clamp(30px, 5vw, 70px) clamp(15px, 5vw, 50px);
   scroll-margin-top: 92px;
 }
@@ -20,7 +19,6 @@
   --review-line: #dcd4e7;
   --review-violet: #6533ae;
   --review-star: #867592;
-  --review-success: #176747;
 }
 .landing-review [hidden] { display: none !important; }
 .landing-review-symbols { position: absolute; overflow: hidden; pointer-events: none; }
@@ -171,7 +169,6 @@
   line-height: 1.45;
 }
 #landing-review-status:empty { display: none; }
-#leave-review #landing-review-status[data-state="saved"] { color: var(--review-success); }
 @media (max-width: 690px) {
   .landing-review-panel { grid-template-columns: minmax(0, 1fr); border-radius: 19px; }
   .landing-review-intro { min-height: 195px; }

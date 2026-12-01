@@ -121,6 +121,7 @@ function createHandler({fetchImpl=fetch,env=process.env}={}){
       body:JSON.stringify(params),signal:AbortSignal.timeout(12000)
      });
     }catch{reject(503,'Reviews are temporarily unavailable. Please try again.');}
+    if(!isPublic&&response.status===409)reject(409,'You’ve already sent a review from this account.');
     if(!isPublic&&(response.status===401||response.status===403))reject(response.status,'Sign in with a verified Uniify account.');
     if(!response.ok)reject(503,'Reviews are temporarily unavailable. Please try again.');
     const data=await response.json();

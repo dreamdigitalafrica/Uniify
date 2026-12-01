@@ -7,11 +7,9 @@
   const message = form.elements.namedItem('message');
   const button = form.querySelector('[type=submit]');
   const rating = form.elements.namedItem('rating');
-  const edit = document.getElementById('landing-review-edit');
   const consent = form.elements.namedItem('allowPublication');
   const publicSection = document.getElementById('artist-reviews');
   const publicList = document.getElementById('artist-reviews-list');
-  let savedReview = null;
   const ratingValue = document.getElementById('landing-review-rating');
 
   function showRating() {
@@ -35,34 +33,6 @@
     status.textContent = 'Use your Uniify account to share your experience.';
     signIn.hidden = false;
   }
-
-  function showReceipt(review, justSaved = false) {
-    savedReview = review;
-    form.reset();
-    showRating();
-    form.hidden = true;
-    edit.hidden = false;
-    status.textContent = review.published ? 'Your review is published on the homepage.'
-      : review.allowPublication ? 'Review received. It can appear on the homepage once approved.'
-      : 'Your review was sent privately to the Uniify team.';
-    if (justSaved) {
-      status.dataset.state = 'saved';
-      edit.focus({ preventScroll: true });
-    }
-  }
-
-  edit.addEventListener('click', () => {
-    rating.value = String(savedReview.rating);
-    message.value = savedReview.message;
-    consent.checked = savedReview.allowPublication === true;
-    showRating();
-    button.textContent = 'Update review';
-    edit.hidden = true;
-    form.hidden = false;
-    delete status.dataset.state;
-    status.textContent = savedReview.published ? 'Changes to a published review need fresh approval.' : '';
-    message.focus();
-  });
 
   async function refreshPublished() {
     try {
@@ -93,12 +63,9 @@
     retry.hidden = true;
     status.textContent = 'Checking sign-in…';
     try {
-      const review = await request();
-      if (review) showReceipt(review);
-      else {
-        form.hidden = false;
-        status.textContent = '';
-      }
+      await request();
+      form.hidden = false;
+      status.textContent = '';
     } catch (error) {
       if (error.status === 401 || error.status === 403) showSignIn();
       else {
@@ -119,11 +86,14 @@
       return;
     }
     button.disabled = true;
-    delete status.dataset.state;
+    status.classList.remove('visually-hidden');
     status.textContent = 'Saving your review…';
     try {
-      const review = await request({ rating: Number(rating.value), message: text, allowPublication: consent.checked });
-      showReceipt(review, true);
+      await request({ rating: Number(rating.value), message: text, allowPublication: consent.checked });
+      form.reset();
+      showRating();
+      status.classList.add('visually-hidden');
+      status.textContent = 'Review sent.';
       refreshPublished();
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
