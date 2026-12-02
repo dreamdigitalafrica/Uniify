@@ -166,3 +166,15 @@ test('publishing a review requires staff MFA and sends the submitted version', a
   assert.match(saved.calls[2].url,/\/rpc\/admin_publish_review$/);
   assert.deepEqual(JSON.parse(saved.calls[2].options.body),{artist_id:factor,expected_submission:body.submittedAt,make_public:true});
 });
+
+test('a public reviewer name is accepted only with permission to publish', async () => {
+  const body = {rating:5,message:'A helpful release workflow.',reviewerName:' Stage Name '};
+  const privateResponse = await call('review', [[200,account]], {method:'POST',body:{...body,allowPublication:false}});
+  assert.equal(privateResponse.status,400);
+  const response = await call('review', [[200,account],[200,{}]],
+    {method:'POST',body:{...body,allowPublication:true}});
+  assert.equal(response.status,200);
+  assert.match(response.calls[1].url,/\/rpc\/save_named_artist_review$/);
+  assert.deepEqual(JSON.parse(response.calls[1].options.body),
+    {review_rating:5,review_message:body.message,allow_publication:true,reviewer_name:'Stage Name'});
+});

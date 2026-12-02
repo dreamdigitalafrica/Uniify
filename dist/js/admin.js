@@ -674,6 +674,9 @@ function renderReviews({ reviews, total, pending, published, average, matching }
     identity.append(artistLink({ id: review.id, artist: review.artist }),
       element('p', formatDate(review.submittedAt) + ' · ' + review.rating + ' / 5 stars', 'meta'));
     identity.append(element('p', review.published ? 'Published' : review.allowPublication ? 'Publication allowed' : 'Private feedback', 'meta'));
+    if (review.allowPublication) {
+      identity.append(element('p', 'Homepage credit · ' + (review.publicName || 'Uniify artist'), 'meta'));
+    }
     const actions = element('div', undefined, 'review-entry-actions');
     if (review.allowPublication || review.published) {
       const publish = element('button', review.published ? 'Unpublish' : 'Accept and publish', 'button');

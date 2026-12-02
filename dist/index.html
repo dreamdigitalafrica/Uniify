@@ -688,7 +688,11 @@
         </fieldset>
         <label for="landing-review-message">Your review</label>
         <textarea id="landing-review-message" name="message" rows="3" minlength="10" maxlength="1500" required placeholder="What stood out about your experience?"></textarea>
-        <label class="review-consent"><input type="checkbox" name="allowPublication"> <span>Allow Uniify to publish my review and rating anonymously after approval.</span></label>
+        <label class="review-consent"><input type="checkbox" name="allowPublication"> <span>Allow Uniify to publish my review, rating and display name after approval.</span></label>
+        <div class="review-name-field" id="landing-review-name-field" hidden>
+          <label for="landing-review-name">Public display name</label>
+          <input id="landing-review-name" name="reviewerName" maxlength="80" placeholder="Your name or artist name" disabled>
+        </div>
         <button class="review-action" type="submit">Send review</button>
       </form>
       <p id="landing-review-status" role="status">Checking sign-in…</p>
@@ -698,7 +702,10 @@
 </section>
 <section id="artist-reviews" class="artist-reviews" aria-labelledby="artist-reviews-title" hidden>
   <div class="artist-reviews-wrap">
-    <h2 id="artist-reviews-title">What artists say</h2>
+    <header class="artist-reviews-heading">
+      <h2 id="artist-reviews-title">What artists say</h2>
+      <a href="#leave-review">Leave a review</a>
+    </header>
     <div class="artist-reviews-grid" id="artist-reviews-list"></div>
   </div>
 </section>

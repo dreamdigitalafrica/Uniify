@@ -111,9 +111,15 @@ function createHandler({fetchImpl=fetch,env=process.env}={}){
      reject(400,'Choose a rating and write a review of 10–1,500 characters.');
     }
     if(!read&&body.allowPublication!==undefined&&typeof body.allowPublication!=='boolean') reject(400,'Invalid publication preference.');
-    const rpc=isPublic?'published_artist_reviews':read||body.allowPublication===undefined?'artist_review':'save_artist_review';
+    const named=!read&&body.reviewerName!==undefined;
+    const reviewerName=named&&typeof body.reviewerName==='string'?body.reviewerName.trim():'';
+    if(named&&(body.allowPublication!==true||!reviewerName||reviewerName.length>80||/[\x00-\x1f\x7f-\x9f]/u.test(reviewerName))){
+     reject(400,'Enter a public display name of up to 80 characters.');
+    }
+    const rpc=named?'save_named_artist_review':isPublic?'published_artist_reviews':read||body.allowPublication===undefined?'artist_review':'save_artist_review';
     const params=isPublic?{}:{review_rating:rating,review_message:message,
-      ...(rpc==='save_artist_review'&&{allow_publication:body.allowPublication})};
+      ...((named||rpc==='save_artist_review')&&{allow_publication:body.allowPublication}),
+      ...(named&&{reviewer_name:reviewerName})};
     let response;
     try{
      response=await fetchImpl(base+'/rest/v1/rpc/'+rpc,{

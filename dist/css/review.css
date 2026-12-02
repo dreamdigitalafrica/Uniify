@@ -237,3 +237,85 @@
   overflow-wrap: anywhere;
 }
 .artist-review-card figcaption { color: var(--muted); font-size: 13px; }
+
+.review-name-field { margin: 0 0 14px; }
+.review-name-field label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--review-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+#landing-review-name {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--review-line);
+  border-radius: 11px;
+  padding: 9px 14px;
+  color: var(--review-text);
+  background: var(--review-field);
+  font: inherit;
+}
+#landing-review-name::placeholder { color: var(--review-muted); }
+#landing-review-name:focus-visible { outline: 2px solid var(--review-violet); outline-offset: 2px; }
+
+.artist-reviews-wrap {
+  --reviews-border: #463958;
+  --reviews-accent: #c4a1f6;
+  --reviews-tint: #2c2140;
+  --reviews-panel: #17121f;
+  --reviews-card: #201929;
+  padding: clamp(18px, 4vw, 44px);
+  border: 1px solid var(--reviews-border);
+  border-radius: clamp(19px, 3vw, 30px);
+  background: radial-gradient(ellipse at top left, var(--reviews-tint), transparent 62%), var(--reviews-panel);
+}
+[data-appearance="light"] .artist-reviews-wrap {
+  --reviews-border: #e3d8ee;
+  --reviews-accent: #6634a7;
+  --reviews-tint: #ebdff9;
+  --reviews-panel: #f8f4fc;
+  --reviews-card: #fff;
+}
+.artist-reviews-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 17px;
+}
+.artist-reviews-heading #artist-reviews-title { margin: 0; }
+.artist-reviews-heading a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--reviews-accent);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.artist-reviews-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); align-items: stretch; }
+.artist-review-card {
+  display: flex;
+  flex-direction: column;
+  border-color: var(--reviews-border);
+  background: var(--reviews-card);
+}
+.artist-review-card .artist-review-stars { color: var(--reviews-accent); }
+.artist-review-card blockquote { font-size: 16px; line-height: 1.52; }
+.artist-review-card:only-child blockquote { max-width: 64ch; font-size: clamp(17px, 2.3vw, 23px); }
+.artist-review-author { display: flex; align-items: center; gap: 10px; margin-top: auto; min-width: 0; }
+.artist-review-avatar {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  color: var(--reviews-accent);
+  background: var(--reviews-tint);
+  border-radius: 50%;
+  font-weight: 750;
+}
+.artist-review-name { color: var(--ink); font-size: 15px; font-weight: 750; overflow-wrap: anywhere; }
